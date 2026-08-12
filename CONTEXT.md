@@ -57,19 +57,19 @@ A pre-existing verification failure or one unrelated to the Change Surface. It i
 _Avoid_: Cluster regression, bonus fix
 
 **Cluster Inventory**:
-The complete, prioritized internal view of Comment Clusters detected at the start of a Resolution Session. It is updated after each resolution but is not necessarily shown to the user before work begins.
+The complete, prioritized internal view of Comment Clusters detected in an automatic Resolution Session. It is updated after each completed item but is not necessarily shown to the user before work begins. Guided uses a metadata-only Guided Queue instead and does not build clusters in the background.
 _Avoid_: Comment list, fixed backlog
 
 **Current Cluster**:
-The only Comment Cluster currently being implemented. In `guided` mode it is the approved cluster; automatic Execution Modes select it internally. It may contain parallel Workstreams, but other clusters remain unchanged until it closes.
+The only Comment Cluster currently being implemented in an automatic Execution Mode. It may contain parallel Workstreams, but other clusters remain unchanged until it closes. Guided handles one Current Item at a time and combines previously presented threads only when the user explicitly asks.
 _Avoid_: Active comments, parallel batch
 
-**Thread Resolution**:
-An independent explanation of how a specific Active Thread was addressed, based on its request, conversation, location, and corresponding change. It may share implementation with other resolutions but never relies on a collective response to be understandable.
-_Avoid_: Cluster response, shared reply
+**Thread Reply**:
+An independent GitHub reply explaining how a specific Active Thread was addressed, based on its request, conversation, location, and corresponding change. It may share implementation with other replies but never relies on a collective response to be understandable. Publishing it never resolves the thread.
+_Avoid_: Thread Resolution, Cluster response, shared reply
 
-**Thread Approval**:
-Authorization to publish a Thread Resolution. In `guided` mode it is granted either for the exact no-change draft at the Current Item or through the selected Response Mode for eligible change-backed drafts; in `auto-publish` it is granted by the explicitly selected Execution Mode. It never authorizes thread resolution and is never inherited from Cluster Approval.
+**Reply Approval**:
+Authorization to publish a Thread Reply. In `guided` mode it is granted either for the exact no-change draft at the Current Item or through the selected Response Mode for eligible change-backed drafts; in `auto-publish` it is granted by the explicitly selected Execution Mode. It never authorizes any other reply and is never inherited from Cluster Approval.
 _Avoid_: Cluster Approval, implicit publication
 
 **Cluster Rationale**:
@@ -101,7 +101,7 @@ The explicit assignment of an objective, write surface, constraints, and checks 
 _Avoid_: Subagent prompt, informal task
 
 **Thread Disposition**:
-The initial classification of an Active Thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable item. It determines whether the thread participates in implementation, advances directly to a Thread Resolution, or suspends for clarification.
+The classification of an Active Thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable item. Automatic modes classify the inventory internally. Guided assigns a disposition only after the thread becomes the Current Item and the user participates in its evaluation; queued Guided threads have no background disposition.
 _Avoid_: Priority, reviewer type
 
 **PR Target**:
@@ -121,11 +121,11 @@ The explicit `guided`-mode choice between authorizing the skill to publish Sessi
 _Avoid_: Cluster Approval, implicit push
 
 **Response Phase**:
-The response work in which an independent Thread Resolution is drafted and presented for each addressed Active Thread after determining whether its changes are local or published. In Guided, a selected no-change option advances through this work immediately for its Current Item instead of waiting for the end of the session.
+The response work in which an independent Thread Reply is drafted and presented for each addressed Active Thread after determining whether its changes are local or published. In Guided, a selected no-change option advances through this work immediately for its Current Item instead of waiting for the end of the session.
 _Avoid_: Cluster response, implementation phase
 
 **Response Mode**:
-The `guided`-mode preference between automatically publishing eligible change-backed Thread Resolutions or reviewing them individually before publication. A selected no-change option uses immediate approval of its exact draft instead. In every Execution Mode, each response retains independent context and content.
+The `guided`-mode preference between automatically publishing eligible change-backed Thread Replies or reviewing them individually before publication. A selected no-change option uses immediate approval of its exact draft instead. In every Execution Mode, each response retains independent context and content.
 _Avoid_: Shared reply, implicit approval
 
 **Session Drift**:
@@ -133,8 +133,12 @@ A remote change to pull-request commits, threads, or statuses that occurs during
 _Avoid_: Any remote update, automatic rebase
 
 **Execution Mode**:
-The explicit operating policy selected at the start of each Resolution Session through a structured question or numbered list when absent. Auto Review (`auto-local`) authorizes autonomous analysis, implementation, and verification without publication; Auto Pilot (`auto-publish`) additionally authorizes committing, pushing, responding to, and resolving eligible threads; Guided (`guided`) preserves human approval boundaries. Human-facing names and common aliases are accepted. The mode applies only to the current session and is never inferred from ambiguous intent.
+The explicit operating policy selected at the start of each Resolution Session through a structured question or numbered list when absent. Guided (`guided`) is presented first and recommended; it evaluates every thread with the user and preserves separate approval boundaries. Auto Review (`auto-local`) authorizes autonomous analysis, implementation, and verification without publication; Auto Pilot (`auto-publish`) additionally authorizes committing, pushing, and replying to eligible threads. No mode authorizes thread resolution. Human-facing names and common aliases are accepted. The mode applies only to the current session and is never inferred from ambiguous intent.
 _Avoid_: Remembered preference, implicit autonomy, response mode
+
+**Guided Queue**:
+The metadata-only list of Active Thread identifiers, anchors, and conversation order collected at Guided startup. Queued items are not evaluated, classified, grouped, skipped, deferred, answered, or advanced until each becomes the Current Item. Guided preserves conversation order unless the user explicitly requests another order or asks to combine already presented items.
+_Avoid_: Background triage, automatic evaluation
 
 **Applicable Project Rule**:
 A repository instruction that governs the current Active Thread, file, Change Surface, or verification. Rules are discovered progressively from root policy files and nearer scoped instruction files, loaded only when relevant, indexed for reuse, and resolved in favor of the most specific applicable scope.
@@ -145,20 +149,20 @@ A condition that suspends an automatic Execution Mode because proceeding require
 _Avoid_: Cluster approval, routine uncertainty, implementation preference
 
 **Eligible Thread**:
-An Active Thread that may advance in a specific phase. Implementation eligibility requires an authorized supported change; response eligibility requires enough published evidence for a truthful independent reply; resolution eligibility requires the thread's intent to be fully satisfied.
+An Active Thread that may advance in a specific phase. Implementation eligibility requires an authorized supported change; response eligibility requires enough published evidence for a truthful independent reply. There is no resolution eligibility because Review Pilot never resolves threads.
 _Avoid_: Globally eligible comment, automatically resolved thread
 
 **Publication Gate**:
-The all-local checkpoint in `auto-publish` that must pass before any remote mutation begins. The gate is atomic, but the subsequent commit, push, reply, and resolution operations are not transactional and may require idempotent recovery from partial success.
+The all-local checkpoint in `auto-publish` that must pass before any remote mutation begins. The gate is atomic, but the subsequent commit, push, and reply operations are not transactional and may require idempotent recovery from partial success.
 _Avoid_: Transactional publication, guaranteed rollback
 
 **Response Style**:
-The required voice of every Thread Resolution: one short paragraph when possible, friendly, neutral, professional, and factual. It states the concrete change or decision directly, mentions verification only when useful, and excludes flattery, praise, thanks, reviewer evaluation, ceremonial openings, unnecessary closings, and internal process details.
-_Avoid_: Great catch, good point, thanks for noticing, let me know what you think
+The required voice and format of every Thread Reply: compact, clear, specific, friendly, neutral, professional, and factual. It opens with the direct answer rather than a status label, names relevant files, symbols, routes, contracts, or observable behavior, explains why the result addresses the request, and cites exact verification when useful. It uses meaningful GitHub Flavored Markdown for code, links, lists, and emphasis and is transported losslessly. It excludes vague status claims, flattery, praise, thanks, reviewer evaluation, ceremonial openings, unnecessary closings, and internal process details.
+_Avoid_: Updated, Fixed, Addressed, Great catch, good point, thanks for noticing, let me know what you think
 
-**Guided Thread Resolution**:
-The response draft produced after a Guided Resolution Option has been verified. For an implemented option, it describes the concrete change and relevant verification and may be shown while changes are local without claiming publication. For a no-change option, it states the verified answer or current behavior and is presented immediately for exact-draft approval. Posting and resolving always require separate authority.
-_Avoid_: Implementation summary, automatically published reply
+**Guided Thread Reply**:
+The Markdown response draft produced only after the user selects a Guided Resolution Option and it has been verified. For an implemented option, it describes the concrete change, why it addresses the request, and relevant verification and may be shown while changes are local without claiming publication. For a no-change option, it states the verified answer or current behavior and is presented immediately for exact-draft approval. Publishing requires separate authority and leaves the thread open.
+_Avoid_: Guided Thread Resolution, Implementation summary, automatically published reply
 
 **Auth Environment Mismatch**:
 A condition where a sandboxed process cannot access the GitHub CLI authentication, keychain state, environment, socket, or network available to the user's host session. It requires a narrow host-environment probe through the runtime's native escalation mechanism before authentication is declared unavailable, and it never expands mutation authority.

@@ -23,11 +23,11 @@ Read [references/github-operations.md](references/github-operations.md) before q
 
 Recognize both the human-facing names and their canonical identifiers:
 
-1. **Auto Review** (`auto-local`, recommended): autonomously analyze, implement, and verify every eligible active thread. Do not commit, push, reply, or resolve threads.
-2. **Auto Pilot** (`auto-publish`): do everything in Auto Review, cross the all-local publication gate, then commit and push session changes and independently reply to and resolve eligible threads.
-3. **Guided** (`guided`): present decisions and preserve separate human approval for code changes, commit, push, replies, and thread resolution.
+1. **Guided** (`guided`, recommended): present every active thread one at a time and preserve separate human approval for its evaluation, code changes, commit, push, and reply.
+2. **Auto Review** (`auto-local`): autonomously analyze, implement, and verify every eligible active thread. Do not commit, push, or reply.
+3. **Auto Pilot** (`auto-publish`): do everything in Auto Review, cross the all-local publication gate, then commit and push session changes and independently reply to eligible threads. Leave every thread open.
 
-Use a structured user-question tool such as `AskUserQuestion` when available. Present the three choices above as selectable options with Auto Review first and recommended. If no structured question tool is available, show the same numbered list and ask the user to reply with the number or name. Do not require the user to remember canonical identifiers.
+Use a structured user-question tool such as `AskUserQuestion` when available. Present the three choices above as selectable options with Guided first and recommended. If no structured question tool is available, show the same numbered list and ask the user to reply with the number or name. Do not require the user to remember canonical identifiers.
 
 Use a mode explicitly named in the prompt without asking again. Treat “auto review,” “auto-review,” and `auto-local` as Auto Review; treat “auto pilot,” “autopilot,” “auto-pilot,” and `auto-publish` as Auto Pilot. Otherwise ask once before expensive analysis or mutation.
 
@@ -87,17 +87,18 @@ Never print or copy tokens. Running outside the sandbox does not grant new actio
 
 ## 4. Build the internal inventory
 
-Classify every active thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable.
+In automatic modes, classify every active thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable.
+
+In Guided, build only a metadata queue of active thread IDs, anchors, and conversation order at startup. Do not evaluate, classify, group, skip, defer, answer, or otherwise advance any queued thread in the background. When a thread becomes the Current Item, inspect its full context, present its intent, evidence, and options, and wait for the user's selection before implementation, verification, or reply drafting. Do not form Guided clusters from queued threads; combine items only after the user has seen the relevant threads and explicitly asks to handle them together.
 
 Group change requests only when they share a demonstrated root cause, coherent shared change, dependency, or contradiction. File proximity, reviewer identity, or similar wording is not enough. Every GitHub reply must remain independently understandable.
 
-Order the inventory by dependencies, risk, and ability to unlock other work. Recalculate it after every resolution and after relevant remote drift.
+In automatic modes, order the inventory by dependencies, risk, and ability to unlock other work. In Guided, preserve conversation order unless the user explicitly requests a different order or asks to combine already presented items. Recalculate the queue after every completed item and after relevant remote drift without evaluating queued Guided items.
 
 Determine eligibility per phase:
 
 - **implementation-eligible**: an active thread authorizes a supported code or documentation change that is not blocked or deferred
 - **response-eligible**: the current published PR state provides enough evidence for an independent, truthful reply
-- **resolution-eligible**: the thread's intent is fully satisfied by published changes or conclusive evidence
 
 A thread may be response-eligible without requiring implementation. Local-only changes never make a thread response-eligible for a claim that the PR was updated.
 
@@ -139,7 +140,7 @@ Ordinary technical choices, coherent internal auxiliary changes, and selection a
 
 In automatic modes, process all eligible threads without cluster approvals. In `guided`, approval covers only the declared change surface and material expansion requires renewed approval.
 
-Use subagents automatically for large independent workstreams when available:
+Use subagents automatically for large independent workstreams when available in automatic modes. In Guided, delegate only work on the approved Current Item and never use a subagent to investigate or evaluate queued threads.
 
 - Give each one a Workstream Contract containing its objective, allowed write surface, constraints, and checks.
 - Parallelize read-only investigation across distinct areas.
@@ -172,37 +173,37 @@ Ignore irrelevant drift. Pause only when drift meets an autonomy stop condition.
 `auto-publish` uses a two-phase publication gate:
 
 1. Implement and verify all eligible threads locally.
-2. Only when no autonomy stop condition remains, begin remote mutation: create coherent new commit(s), push normally to the PR head branch, then reply to and resolve eligible threads.
+2. Only when no autonomy stop condition remains, begin remote mutation: create coherent new commit(s), push normally to the PR head branch, then reply to eligible threads without resolving them.
 
 The gate is atomic; the remote mutations are not transactional. Do not begin partial publication by default. If a stop condition appears before the gate, leave all session changes local until the user resolves it, explicitly defers the blocked thread, or authorizes publication of the completed subset. After remote mutation begins, recover idempotently from partial success and report the exact state.
 
 Stage only attributable session files or hunks. Never amend existing commits, include pre-existing changes, or force-push. Refresh after ambiguous network failures before retrying any mutation.
 
-When no Session Changes exist because every thread requires only an evidence-backed reply, verify the current PR head and stable inventory, skip empty commit/push work, and proceed directly to eligible replies and resolutions.
+When no Session Changes exist because every thread requires only an evidence-backed reply, verify the current PR head and stable inventory, skip empty commit/push work, and proceed directly to eligible replies while leaving their threads open.
 
 In `guided` mode, apply this publication flow only to items with Session Changes after approved implementation and verification:
 
 1. Show Session Changes separately from Pre-existing Changes.
-2. Draft the Guided Thread Resolution for every completed current item before asking about publication.
+2. Draft the Guided Thread Reply for every completed current item before asking about publication.
 3. Ask whether Review Pilot or the user will publish the code.
 4. If Review Pilot publishes, obtain separate authorization for commit and push, stage only attributable changes, and verify the pushed head.
 5. If the user publishes, wait until they confirm the changes are visible on the PR.
-6. Ask once whether eligible Thread Resolutions backed by the published changes should be published automatically or reviewed one at a time. Exclude replies already handled through the no-change per-thread flow.
+6. Ask once whether eligible Thread Replies backed by the published changes should be published automatically or reviewed one at a time. Exclude replies already handled through the no-change per-thread flow.
 
 ## 10. Respond to threads
 
 In `guided`, use separate response authorization paths:
 
-- **No-change option:** Immediately after verifying the selected option's factual basis, draft the current item's **Guided Thread Resolution**, show the exact text, and ask for one focused approval to publish that reply now. Use a structured approval question when available. If the user requests edits, revise the draft and ask again. If approved, refresh the thread, publish the exact approved draft immediately, report the mutation result, and continue to the next current item. Do not defer it to a session-wide Response Mode or the end of the review.
+- **No-change option:** Immediately after verifying the selected option's factual basis, draft the current item's **Guided Thread Reply**, show the exact Markdown text, and ask for one focused approval to publish that reply now. Use a structured approval question when available. If the user requests edits, revise the draft and ask again. If approved, refresh the thread, publish the exact approved draft immediately, report the mutation result, and continue to the next current item. Do not defer it to a session-wide Response Mode or the end of the review.
 - **Option with Session Changes:** After implementation and verification, present the draft even while changes remain local and clearly mark it as not yet publishable. Once the changes are visible on the PR, obtain the selected Response Mode before reply mutations.
 
-Every Guided Thread Resolution must follow the Response Style. A change-backed draft must explain what changed, where the behavior now lives, and relevant verification. A no-change draft must state the verified answer or current behavior without implying that code was modified. Drafting is automatic; publishing and resolving remain separately authorized.
+Every Guided Thread Reply must follow the Response Style. A change-backed draft must explain what changed, where the behavior now lives, why that addresses the exact request, and relevant verification. A no-change draft must state the verified answer or current behavior without implying that code was modified. Drafting begins only after the user selects the Current Item's option. Publishing remains separately authorized.
 
-Publishing an approved no-change reply does not authorize resolving its thread. After a successful reply, request resolution approval separately when the thread is resolution-eligible, unless the user has already instructed Review Pilot to leave it open.
+Publishing a reply never authorizes or triggers thread resolution. Review Pilot must leave the thread open in every Execution Mode and must never call `resolveReviewThread`.
 
-In `auto-publish`, independent replies and eligible thread resolution are authorized by the initial execution mode.
+In `auto-publish`, independent replies are authorized by the initial execution mode. Thread resolution is not authorized.
 
-In Auto Pilot, the Response Phase is mandatory after the push is verified. Do not report the session as completed immediately after commit or push. Refresh the active-thread inventory, attempt every response-eligible reply, resolve every resolution-eligible thread, and record the result of each mutation. If replies cannot be published, the session is suspended or partially published rather than completed.
+In Auto Pilot, the Response Phase is mandatory after the push is verified. Do not report the session as completed immediately after commit or push. Refresh the active-thread inventory, attempt every response-eligible reply, and record the result of each mutation while leaving all threads open. If replies cannot be published, the session is suspended or partially published rather than completed.
 
 For every active thread:
 
@@ -213,25 +214,31 @@ For every active thread:
 - **partial or ambiguous**: explain only the relevant limitation and leave it open
 - **blocked internally**: publish nothing about the stop condition and leave it open
 
-Write each reply in the thread's predominant language. Do not mention clusters, agents, approvals, internal sources, or tools. Resolve only after a required reply succeeds and only when published changes or conclusive evidence fully address the thread. Refresh immediately before mutation and skip a thread another participant already resolved.
+Write each reply in the thread's predominant language. Do not mention clusters, agents, approvals, internal sources, or tools. Refresh immediately before mutation and skip a thread another participant already resolved. Never resolve a thread after replying.
 
 Apply this response style to every reply:
 
-- Prefer one short paragraph of one to three sentences.
+- Prefer a compact paragraph of two to five sentences; use a short list or code block when it makes technical detail clearer.
 - Be friendly, neutral, professional, and factual.
 - Do not flatter, praise, thank, or evaluate the reviewer. Avoid phrases such as “great catch,” “good point,” or “thanks for noticing.”
-- State what changed or explain the decision directly; do not defend, over-explain, or restate the entire thread.
-- Mention verification only when it adds useful confidence.
+- Open with the direct answer or concrete behavior, without labels such as “Updated:”, “Fixed:”, or “Addressed:”.
+- Name the exact file, symbol, route, contract, or observable behavior when it helps the reviewer verify the answer. Avoid vague claims such as “this was updated” or “the issue is fixed.”
+- Explain why the change addresses the specific request. Mention verification with the exact relevant check and result when it adds useful confidence.
 - Omit ceremonial openings and closings such as “let me know what you think.”
+- Format every body as GitHub Flavored Markdown. Wrap identifiers and short code in backticks, use fenced code blocks with a language tag for multiline code, use Markdown links for URLs with meaningful labels, and use lists or **bold** only when they improve scanning. Do not add formatting that carries no meaning.
 
-Use the natural shape: `Updated: <concrete change>. <relevant result or verification, when useful>.` Adapt it to the thread's language rather than forcing the literal prefix.
+Draft the reply as the final Markdown body and preserve it byte-for-byte during publication. Never interpolate the body into a shell command; pass it as a GraphQL variable through a JSON input file or an equivalently lossless API mechanism, then verify the stored body when it contains code, links, or other Markdown-sensitive content.
+
+Example shape—adapt it to the actual evidence; never copy it blindly:
+
+> `buildPayload` now excludes only `undefined` in `src/reports/buildPayload.ts`, so `auto_renew: false` remains in the POST body. The focused MSW test covers both boolean values and passes, confirming that the selected filter reaches the API unchanged.
 
 ## Completion and traceability
 
-Maintain an internal session record of thread dispositions, clusters, evidence, files, checks, commits, replies, and resolutions. Do not write this record into the reviewed repository or PR discussion.
+Maintain an internal session record of thread dispositions, clusters, evidence, files, checks, commits, and replies. Do not write this record into the reviewed repository or PR discussion.
 
 - Auto Review: report local changes, checks, and threads covered.
-- Auto Pilot: report commits/push and counts of replied, resolved, and intentionally open threads. A zero reply count must be explained by the eligibility inventory; never omit the Response Phase silently.
+- Auto Pilot: report commits/push and counts of replied and intentionally open threads. A zero reply count must be explained by the eligibility inventory; never omit the Response Phase silently.
 - suspended session: report only the stop condition, relevant evidence, and concrete choices.
 
-A session is **completed** only when every active thread is resolved, responded to, or explicitly deferred. An unresolved autonomy stop condition makes the session **suspended**, not completed. If remote publication has begun but cannot finish, report it as **partially published** with exact successful and pending mutations. Avoid a redundant narrative recap.
+A session is **completed** only when every active thread has been responded to or explicitly deferred; Review Pilot leaves replied threads open. An unresolved autonomy stop condition makes the session **suspended**, not completed. If remote publication has begun but cannot finish, report it as **partially published** with exact successful and pending mutations. Avoid a redundant narrative recap.
