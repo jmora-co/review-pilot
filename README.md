@@ -4,7 +4,7 @@
 
 **PR feedback in. Verified fixes out.**
 
-An agent skill that reads active GitHub review threads, understands their context, fixes the code, verifies the result, and—when authorized—publishes the changes and replies.
+An agent skill that critically reviews active GitHub threads, implements evidence-backed resolutions, survives long or concurrent review sessions, verifies the result, pushes once, and replies without closing reviewer threads.
 
 </div>
 
@@ -22,43 +22,41 @@ gh auth login
 
 ## Choose your flight mode
 
-| Mode                        | What it does                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| Guided (`guided`) — recommended | Presents and evaluates every thread with you, then asks separately before each kind of change or publication. |
-| Auto Review (`auto-local`)      | Evaluates and verifies every eligible thread locally. No commit, push, or reply.                          |
-| Auto Pilot (`auto-publish`)     | Evaluates, verifies, commits, pushes, and replies to eligible threads without closing them.               |
+| Mode | What it does |
+| --- | --- |
+| Guided (`guided`) — recommended | Presents one thread at a time, recommends genuine options, implements the selected option, and keeps final publication and every reply under your control. |
+| Automatic (`automatic`) | Critically resolves all threads without supervision, makes verified commits, integrates compatible parallel work, pushes once at the end, and replies to every safely addressable thread. |
 
-Automatic modes stop when human authority is genuinely required—conflicting feedback, unsafe Git operations, scope expansion, missing access, or failed verification.
+The old names `auto-local`, `auto-publish`, Auto Review, and Auto Pilot are accepted as deprecated aliases of `automatic`; they no longer select different behaviors. You can switch modes during the same resumable review.
 
 ## Use it
 
-From the repository and branch associated with the pull request:
-
-```text
-Use $review-pilot in auto-local mode for the PR on my current branch.
-```
-
-```text
-Use $review-pilot in auto-publish mode for PR #2841.
-```
+From a repository associated with the pull request:
 
 ```text
 Use $review-pilot in guided mode for https://github.com/acme/store/pull/42.
 ```
 
+```text
+Use $review-pilot in automatic mode for PR #2841.
+```
+
 If you omit the mode, Review Pilot asks once and recommends `guided`.
 
-## What stays safe
+## Designed for real review sessions
 
-- Pre-existing local changes are preserved and never mixed into session commits.
-- Every thread gets its own contextual response.
-- Replies use losslessly published GitHub Markdown for code, links, emphasis, and structure, and every replied thread remains open.
-- Subagents can help with large changes, but only the lead agent may publish.
-- Internal reasoning, tools, and stop conditions never leak into PR comments.
-- No stash, rebase, reset, force-push, or branch switch happens automatically.
+- Long reviews keep private, ephemeral progress outside the worktree and can pause and resume safely.
+- External edits, staging, commits, and pushes coexist with the review and are not blockers by themselves.
+- Automatic normally works in an isolated temporary worktree and integrates compatible local and remote history non-destructively.
+- Review Pilot performs only one push at the final review cutoff, avoiding repeated CI runs.
+- Every commit Review Pilot creates is signed and verified when signing is available; missing signing configuration warns and continues unsigned.
+- Existing external commits are preserved regardless of their signing status.
+- Every thread receives its own factual Markdown reply and remains open for reviewer assessment.
+- Automatic chooses the strongest functional and architectural resolution, not merely the quickest edit.
+- Internal reasoning, private journals, tools, and safety state never leak into PR comments.
 
 <div align="center">
 
-**You review the destination. Review Pilot flies the route.**
+**You choose the autonomy. Review Pilot preserves the route.**
 
 </div>

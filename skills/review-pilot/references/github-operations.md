@@ -1,14 +1,14 @@
 # GitHub review-thread operations
 
-Use GitHub review-thread nodes rather than flat pull-request comments.
+Use GitHub review-thread nodes rather than flat pull-request comments. Only the primary Review Pilot agent that owns the session may mutate GitHub. Review Pilot never resolves review threads.
 
-Only the Resolution Lead may mutate GitHub. `auto-local` performs read operations only. `auto-publish` authorizes commits, pushes, and the reply mutation below only after the complete local implementation and verification phase succeeds without an outstanding autonomy stop condition. In `guided`, publish a no-change reply immediately only after the user approves its exact draft; this approval does not authorize any other reply. Review Pilot never resolves review threads. The `auto-publish` gate is atomic, but the sequence of Git and GitHub mutations is not transactional; recover partial success idempotently.
+Guided permits an immediate no-change reply only after the user approves its exact Markdown. Change-backed Guided replies require individual exact-draft approval after the Final Push. Automatic authorizes commit, one Final Push, and independent replies. No mode authorizes `resolveReviewThread`.
 
 ## Authentication environment
 
 Start with a minimal read-only `gh auth status` probe. If it fails in a sandbox because credentials, keychain state, environment, socket, or network are unavailable, request native permission escalation and retry the same narrow read-only probe in the host environment before treating authentication as invalid. Do not expose tokens or ask for login until the host probe also fails.
 
-If the bundled Python helper cannot see authentication but direct `gh` succeeds, use direct `gh api graphql` calls or execute the helper in the matching authenticated environment. Permission escalation does not authorize mutation: replies, commit, and push still follow the Execution Mode and Guided approval boundaries, and thread resolution remains prohibited.
+If the bundled Python helper cannot see authentication but direct `gh` succeeds, use direct `gh api graphql` calls or execute the helper in the matching authenticated environment. Permission escalation never expands the current Execution Mode or Guided approval.
 
 ## Read contract
 
@@ -41,20 +41,20 @@ mutation Reply($threadId: ID!, $body: String!) {
 }
 ```
 
-Pass the Markdown body as a GraphQL variable using a JSON input file or an equivalently lossless API mechanism. Never interpolate it into a shell command: command substitution and quoting can corrupt backticks, links, fenced code, or emphasis. When a body contains Markdown-sensitive content, fetch the created comment and verify that GitHub stored the intended body.
+Pass the Markdown body as a GraphQL variable using a JSON input file or an equivalently lossless API mechanism. Never interpolate it into a shell command: command substitution and quoting can corrupt backticks, links, fenced code, or emphasis. Fetch Markdown-sensitive replies after creation and verify that GitHub stored the intended body.
 
-## Thread state
+Replies and thread resolution are distinct mutations. Review Pilot uses only `addPullRequestReviewThreadReply`; it never calls `resolveReviewThread`. Do not retry a mutation blindly after an ambiguous network failure. Refresh first and compare published identities/body to avoid duplicates.
 
-Replies and thread resolution are distinct GitHub mutations. Review Pilot uses only `addPullRequestReviewThreadReply`; it never calls `resolveReviewThread`. A successful reply remains visible in an open thread for the reviewer to assess.
+## Concurrent history and final publication
 
-Do not retry a mutation blindly after an ambiguous network failure. Refresh first to avoid duplicate replies.
+Review Pilot performs no intermediate push. Immediately before the Final Push, refresh the PR head SHA, head branch, local PR refs, remote refs, thread states, execution worktree, and index. Capture the stable thread inventory as the Review Cutoff.
 
-## Publication contract
+External edits, staging, commits, and pushes do not block publication by themselves. Preserve every compatible local and remote PR commit. When histories diverge, integrate them non-destructively, normally through a merge; never rebase, amend, drop, reset, discard, or force-push external history. Only drift that actually reverts, damages, invalidates, or makes unsafe Review Pilot's implementation suspends publication.
 
-Immediately before publication, refresh PR head SHA, head branch, thread states, and the local worktree. Stop when drift makes the prepared changes or target unsafe.
+Review Pilot attempts to sign and verifies every commit it creates, including integration commits. If signing is unavailable or unconfigured, warn and continue with an unsigned commit. If a signature created by Review Pilot is invalid, stop before push. Do not impose signing requirements on external commits.
 
-Stage only session-attributable files or hunks. Create new coherent commits; never amend, rebase, merge, reset, stash, discard changes, or force-push automatically. Push only to the verified PR head branch.
+Run final integrated verification, then make one normal push to the verified PR head branch. After push, verify that the remote head contains the complete intended history before claiming that changes are visible. If the outcome is ambiguous, refresh remote state before retrying.
 
-After push, verify that the new head contains the published commits before claiming that changes are visible or replying that a change was made. If commit or push outcome is ambiguous, refresh local and remote state before any retry.
+Threads created after the Review Cutoff belong to a new session and do not cause a second push. If post-cutoff state invalidates a reply that has not been published, leave it pending instead of making an obsolete claim.
 
-For replies that depend on Session Changes, reply to each thread independently after the push is verified. For an approved Guided no-change reply, the existing PR state is already the publication basis, so refresh and publish it at the current item without waiting for a push or the end of the review. Refresh the thread before every mutation and skip it if another participant resolved it. Leave every replied thread open. A partially completed response phase must be reported accurately; never duplicate successful replies while recovering.
+For replies backed by changes, reply independently only after the Final Push is verified. A Guided no-change reply may be published immediately from current PR evidence after exact approval. Refresh every thread before mutation, skip it if another participant resolved it, and leave every replied thread open.

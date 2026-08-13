@@ -1,169 +1,117 @@
 # Review Pilot
 
-This context defines the language of Review Pilot, the skill that analyzes and resolves active pull-request feedback without losing the intent of each thread.
+This context defines the language of Review Pilot, the skill that evaluates and addresses active pull-request feedback while preserving the intent and ownership of every thread.
 
 ## Language
 
 **Resolution Session**:
-A skill run over the active threads of a single pull request, from gathering context through proposing or applying resolutions.
+A resumable review of the Active Threads of one pull request under one current Execution Mode. A new session starts without inheriting the decisions or private record of any previous session.
 _Avoid_: Review run, batch
 
 **Active Thread**:
-A pull-request review conversation that GitHub still reports as unresolved, including all of its comments and associated code context.
+A pull-request review conversation that GitHub still reports as unresolved, including its complete conversation and code context.
 _Avoid_: Comment, pending comment
 
-**Comment Cluster**:
-An internal analysis group of Active Threads that share a root cause or require a coordinated strategy, even when anchored to different files or lines. It does not replace each thread's individual context or response.
-_Avoid_: Duplicate comments, batch
-
-**Cluster Proposal**:
-A consolidated explanation of the root cause, affected Active Threads, considered alternatives, and recommended change for a Comment Cluster.
-_Avoid_: Per-comment recommendation, implementation plan
-
-**Cluster Approval**:
-Human authorization in `guided` mode to implement a complete Cluster Proposal. One approval covers every Active Thread explicitly included in that Comment Cluster, but does not authorize posting replies or resolving GitHub threads. Automatic Execution Modes do not require Cluster Approval.
-_Avoid_: Comment approval, blanket approval
-
-**Workstream**:
-An independent portion of investigation, implementation, or verification within a Comment Cluster that can be delegated without breaking a sequential dependency on other changes.
-_Avoid_: Subtask, comment assignment
-
-**Resolution Lead**:
-The primary agent in a Resolution Session, responsible for forming Comment Clusters, preserving the shared root cause, coordinating Workstreams, and synthesizing a coherent solution.
-_Avoid_: Coordinator, parent agent
-
-**Context Evidence**:
-Information from the diff, history, code, general discussion, and resolved or outdated threads that helps interpret an Active Thread but does not constitute authorized work by itself.
-_Avoid_: Pending feedback, hidden scope
-
-**Incidental Finding**:
-A defect or opportunity discovered during a Resolution Session that no Active Thread requests. It is reported separately and remains outside every existing Cluster Approval.
-_Avoid_: Bonus fix, related comment
-
-**Change Surface**:
-The set of modules, contracts, and checks likely to be affected by a proposed resolution. In `guided` mode Cluster Approval authorizes its declared surface; in an automatic Execution Mode active-thread authority permits coherent changes within it.
-_Avoid_: Changed lines, unrestricted scope
-
-**Material Expansion**:
-An unanticipated growth of the Change Surface that introduces another module, public contract, migration, or significant behavior. It requires an updated Cluster Proposal and approval in `guided` mode; in an automatic Execution Mode it becomes an Autonomy Stop Condition when not clearly required by active feedback.
-_Avoid_: Minor adjustment, implementation detail
-
-**Verification Evidence**:
-The results of proportional checks that show whether an implemented resolution satisfies its Active Threads without introducing detectable regressions.
-_Avoid_: Full test suite, confidence statement
-
-**External Failure**:
-A pre-existing verification failure or one unrelated to the Change Surface. It is documented separately from the Comment Cluster result and does not automatically become authorized work.
-_Avoid_: Cluster regression, bonus fix
-
-**Cluster Inventory**:
-The complete, prioritized internal view of Comment Clusters detected in an automatic Resolution Session. It is updated after each completed item but is not necessarily shown to the user before work begins. Guided uses a metadata-only Guided Queue instead and does not build clusters in the background.
-_Avoid_: Comment list, fixed backlog
-
-**Current Cluster**:
-The only Comment Cluster currently being implemented in an automatic Execution Mode. It may contain parallel Workstreams, but other clusters remain unchanged until it closes. Guided handles one Current Item at a time and combines previously presented threads only when the user explicitly asks.
-_Avoid_: Active comments, parallel batch
-
-**Thread Reply**:
-An independent GitHub reply explaining how a specific Active Thread was addressed, based on its request, conversation, location, and corresponding change. It may share implementation with other replies but never relies on a collective response to be understandable. Publishing it never resolves the thread.
-_Avoid_: Thread Resolution, Cluster response, shared reply
-
-**Reply Approval**:
-Authorization to publish a Thread Reply. In `guided` mode it is granted either for the exact no-change draft at the Current Item or through the selected Response Mode for eligible change-backed drafts; in `auto-publish` it is granted by the explicitly selected Execution Mode. It never authorizes any other reply and is never inherited from Cluster Approval.
-_Avoid_: Cluster Approval, implicit publication
-
-**Cluster Rationale**:
-The demonstrable root-cause, shared-solution, or dependency relationship that justifies treating multiple Active Threads as a Comment Cluster. Proximity of files, authorship, or vocabulary is not sufficient justification by itself.
-_Avoid_: Similarity, heuristic match
-
-**Session Change**:
-A modification produced during the Resolution Session under the selected Execution Mode and attributable to an Active Thread and, when applicable, its Current Cluster or Workstream.
-_Avoid_: Working tree change, PR change
-
-**Pre-existing Change**:
-A local modification that existed before the Resolution Session. It must be preserved and remains outside the skill's authority even when it overlaps the Change Surface.
-_Avoid_: Session Change, dirty file
-
-**Published Change**:
-A Session Change that has been pushed to the pull request's remote branch and can be inspected by its participants. A local-only modification is not a Published Change.
-_Avoid_: Implemented change, local fix
-
-**Outdated Thread**:
-An Active Thread whose anchor belongs to an earlier version of the diff. Its status does not prove that the feedback's intent has been addressed; it must be checked against the current code.
-_Avoid_: Resolved thread, irrelevant comment
-
-**Feedback Conflict**:
-An incompatibility between intentions expressed in Active Threads or between a thread and a verifiable repository contract. It requires an explicit human decision before implementing either direction.
-_Avoid_: Reviewer priority, majority decision
-
-**Workstream Contract**:
-The explicit assignment of an objective, write surface, constraints, and checks for a delegated Workstream. A finding outside that contract is returned to the Resolution Lead without automatically expanding the work.
-_Avoid_: Subagent prompt, informal task
-
-**Thread Disposition**:
-The classification of an Active Thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable item. Automatic modes classify the inventory internally. Guided assigns a disposition only after the thread becomes the Current Item and the user participates in its evaluation; queued Guided threads have no background disposition.
-_Avoid_: Priority, reviewer type
-
-**PR Target**:
-The pull request and branch associated with a Resolution Session, identified from the initial prompt or, when missing, through a single startup question.
-_Avoid_: Session configuration, repository setup
-
 **Current Item**:
-The only independent comment or Comment Cluster that the skill presents to the user at a given time. The rest of the Cluster Inventory remains internal until it is ready to be processed.
+The only Active Thread presented for a human decision in Guided mode. Other queued threads remain unevaluated until they become current.
 _Avoid_: Full inventory, review dashboard
 
-**Resolution Option**:
-A viable, concise alternative for addressing the Current Item, described by its essential difference, impact, and risk. Only genuine options are presented; variants are not invented to meet a minimum count.
-_Avoid_: Exhaustive design, artificial alternative
-
-**Publication Decision**:
-The explicit `guided`-mode choice between authorizing the skill to publish Session Changes to the remote branch or leaving that action to the user. Automatic modes define publication authority at session startup instead.
-_Avoid_: Cluster Approval, implicit push
-
-**Response Phase**:
-The response work in which an independent Thread Reply is drafted and presented for each addressed Active Thread after determining whether its changes are local or published. In Guided, a selected no-change option advances through this work immediately for its Current Item instead of waiting for the end of the session.
-_Avoid_: Cluster response, implementation phase
-
-**Response Mode**:
-The `guided`-mode preference between automatically publishing eligible change-backed Thread Replies or reviewing them individually before publication. A selected no-change option uses immediate approval of its exact draft instead. In every Execution Mode, each response retains independent context and content.
-_Avoid_: Shared reply, implicit approval
-
-**Session Drift**:
-A remote change to pull-request commits, threads, or statuses that occurs during a Resolution Session. It invalidates a decision only when it materially changes its intent, evidence, or Change Surface.
-_Avoid_: Any remote update, automatic rebase
-
-**Execution Mode**:
-The explicit operating policy selected at the start of each Resolution Session through a structured question or numbered list when absent. Guided (`guided`) is presented first and recommended; it evaluates every thread with the user and preserves separate approval boundaries. Auto Review (`auto-local`) authorizes autonomous analysis, implementation, and verification without publication; Auto Pilot (`auto-publish`) additionally authorizes committing, pushing, and replying to eligible threads. No mode authorizes thread resolution. Human-facing names and common aliases are accepted. The mode applies only to the current session and is never inferred from ambiguous intent.
-_Avoid_: Remembered preference, implicit autonomy, response mode
-
 **Guided Queue**:
-The metadata-only list of Active Thread identifiers, anchors, and conversation order collected at Guided startup. Queued items are not evaluated, classified, grouped, skipped, deferred, answered, or advanced until each becomes the Current Item. Guided preserves conversation order unless the user explicitly requests another order or asks to combine already presented items.
+The conversation-ordered, metadata-only list of Active Threads waiting to become the Current Item. Membership does not imply classification, priority, or a proposed answer.
 _Avoid_: Background triage, automatic evaluation
 
-**Applicable Project Rule**:
-A repository instruction that governs the current Active Thread, file, Change Surface, or verification. Rules are discovered progressively from root policy files and nearer scoped instruction files, loaded only when relevant, indexed for reuse, and resolved in favor of the most specific applicable scope.
-_Avoid_: Preloaded documentation corpus, ignored repository guidance
+**Execution Mode**:
+The current authority policy of a Resolution Session. Guided (`guided`) requires a human Resolution Option for each Current Item; Automatic (`automatic`) authorizes self-directed end-to-end resolution, one final push, and independent replies. A session may change mode without becoming a new session.
+_Avoid_: Auto Review, Auto Pilot, auto-local, auto-publish, remembered preference
 
-**Autonomy Stop Condition**:
-A condition that suspends an automatic Execution Mode because proceeding requires human authority or judgment: conflicting feedback or repository contracts, destructive history or worktree operations, scope outside active threads, high-impact changes not clearly required by those threads, insufficient verification evidence, any External Failure encountered during verification, unavailable credentials or permissions, or material Session Drift. It is internal operating state and is never disclosed in pull-request comments. Ordinary technical choices within the authorized feedback remain the agent's responsibility.
-_Avoid_: Cluster approval, routine uncertainty, implementation preference
+**Resolution Option**:
+A genuine way to address the Current Item, stated with its functional effect and meaningful trade-off. Selecting it authorizes local implementation and verification, but not publication in Guided mode.
+_Avoid_: Artificial alternative, exhaustive design
 
-**Eligible Thread**:
-An Active Thread that may advance in a specific phase. Implementation eligibility requires an authorized supported change; response eligibility requires enough published evidence for a truthful independent reply. There is no resolution eligibility because Review Pilot never resolves threads.
-_Avoid_: Globally eligible comment, automatically resolved thread
+**Critical Resolution**:
+The best-supported outcome for an Active Thread after challenging the feedback against product behavior, contracts, architecture, evidence, and proportional scope. It may implement the request differently, answer without code, or reject an unsupported premise.
+_Avoid_: Literal compliance, quickest fix
 
-**Publication Gate**:
-The all-local checkpoint in `auto-publish` that must pass before any remote mutation begins. The gate is atomic, but the subsequent commit, push, and reply operations are not transactional and may require idempotent recovery from partial success.
-_Avoid_: Transactional publication, guaranteed rollback
+**Thread Disposition**:
+The evidence-backed classification of an Active Thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable. Automatic assigns dispositions internally; Guided does so only for the Current Item with the user.
+_Avoid_: Reviewer priority, queued guess
+
+**Shared Resolution**:
+One coherent implementation that addresses multiple independently evaluated Active Threads because they share a demonstrated cause, dependency, or contract. It never replaces an independent disposition or reply for each thread.
+_Avoid_: Comment batch, similarity grouping
+
+**Context Evidence**:
+Information from repository rules, code, tests, history, diff, conversation, and authoritative sources that supports or challenges a proposed resolution.
+_Avoid_: Reviewer assertion, intuition
+
+**Change Surface**:
+The modules, behavior, contracts, and checks materially affected by a resolution.
+_Avoid_: Changed lines, unrestricted scope
+
+**Session Change**:
+A modification or commit created by Review Pilot during a Resolution Session and attributable to its resolutions or necessary verification work.
+_Avoid_: Any working-tree change, external change
+
+**External Change**:
+An edit, staged change, commit, or push produced outside the Resolution Session. Its mere presence never suspends the session and it may coexist with or become part of the final branch history.
+_Avoid_: Conflict, blocker, session change
+
+**Harmful Drift**:
+An External Change that reverts, damages, or invalidates a Session Change or makes the intended integrated result unsafe. Ordinary concurrent activity is not Harmful Drift.
+_Avoid_: Any new commit, dirty worktree, remote movement
+
+**Incidental Finding**:
+A defect or opportunity discovered during a Resolution Session that no Active Thread requests and that is not required to unblock the review.
+_Avoid_: Bonus fix, necessary repair
+
+**Verification Evidence**:
+The proportional checks and observable results that distinguish a correct resolution from a convenient implementation.
+_Avoid_: Confidence statement, test count alone
+
+**Blocking External Failure**:
+An externally caused or pre-existing failure that prevents Review Pilot from obtaining sufficient Verification Evidence or completing the review. It authorizes only the minimum repair needed to unblock Automatic; Guided requires a new Resolution Option.
+_Avoid_: Any unrelated failure, cleanup opportunity
+
+**Resolution Journal**:
+The private, ephemeral record owned by one Resolution Session that preserves its progress, decisions, evidence, commits, checks, and exact reply drafts across pauses. It is never inherited or read by another session and is deleted after verified completion.
+_Avoid_: Shared review history, audit log, repository artifact
+
+**Session Lease**:
+An opaque ownership marker that prevents concurrent Review Pilot mutation of the same pull request in the same worktree without exposing the owning session's Resolution Journal.
+_Avoid_: Shared journal, review summary
+
+**Review Cutoff**:
+The final stable inventory captured immediately before the session's only push. Threads created after it belong to a new Resolution Session and cannot cause another push in the current one.
+_Avoid_: Initial inventory, moving finish line
+
+**Published Change**:
+A change reachable from the pull request's remote head and therefore inspectable by its participants.
+_Avoid_: Local fix, committed change
+
+**Publication Plan**:
+The Guided choice made at the end of review: Review Pilot either creates any needed commits and pushes, or validates and pushes commits that already exist. Either choice authorizes one final push.
+_Avoid_: Response Mode, per-comment push
+
+**Final Push**:
+The single push performed by Review Pilot after the Review Cutoff and integrated verification. It preserves and publishes the complete non-destructive branch history, including compatible external commits.
+_Avoid_: Incremental push, session-only push
+
+**Thread Reply**:
+An independent Markdown response explaining the verified outcome of one Active Thread. Publishing it never resolves the thread.
+_Avoid_: Thread resolution, collective response
+
+**Reply Approval**:
+Guided authorization to publish the exact Markdown of one Thread Reply. Automatic reply authority comes from the current Execution Mode.
+_Avoid_: Blanket response mode, implementation approval
 
 **Response Style**:
-The required voice and format of every Thread Reply: compact, clear, specific, friendly, neutral, professional, and factual. It opens with the direct answer rather than a status label, names relevant files, symbols, routes, contracts, or observable behavior, explains why the result addresses the request, and cites exact verification when useful. It uses meaningful GitHub Flavored Markdown for code, links, lists, and emphasis and is transported losslessly. It excludes vague status claims, flattery, praise, thanks, reviewer evaluation, ceremonial openings, unnecessary closings, and internal process details.
-_Avoid_: Updated, Fixed, Addressed, Great catch, good point, thanks for noticing, let me know what you think
+The required voice of every Thread Reply: compact, specific, friendly, neutral, professional, and factual, with meaningful Markdown and no praise, ceremony, or internal-process narration.
+_Avoid_: Great catch, Updated, Fixed, let me know what you think
 
-**Guided Thread Reply**:
-The Markdown response draft produced only after the user selects a Guided Resolution Option and it has been verified. For an implemented option, it describes the concrete change, why it addresses the request, and relevant verification and may be shown while changes are local without claiming publication. For a no-change option, it states the verified answer or current behavior and is presented immediately for exact-draft approval. Publishing requires separate authority and leaves the thread open.
-_Avoid_: Guided Thread Resolution, Implementation summary, automatically published reply
+**Signing Outcome**:
+The verified result of attempting to sign a commit created by Review Pilot: signed, unavailable, or invalid. Unavailable signing produces a warning and an unsigned commit; an invalid Review Pilot signature suspends publication.
+_Avoid_: External commit policy, assumed signature
 
 **Auth Environment Mismatch**:
-A condition where a sandboxed process cannot access the GitHub CLI authentication, keychain state, environment, socket, or network available to the user's host session. It requires a narrow host-environment probe through the runtime's native escalation mechanism before authentication is declared unavailable, and it never expands mutation authority.
+A condition where an isolated process cannot access GitHub authentication or network state available to the user's host environment. It requires a narrow host-environment probe before access is declared unavailable and never expands mutation authority.
 _Avoid_: Invalid token without host verification, authentication bypass

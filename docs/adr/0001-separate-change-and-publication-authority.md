@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0002
+---
+
 # Make publication authority explicit per session
 
-Review Pilot makes publication authority explicit through the execution mode selected at the start of each session. Guided is the recommended default and separates approval to evaluate a current comment from approval to modify code, commit, push, and reply. Queued Guided comments are not classified, grouped, skipped, or advanced in the background. When a Guided option requires no code change, the user may approve the exact Markdown reply draft for immediate publication at that current item; this approval applies only to that reply. `auto-local` authorizes autonomous local implementation and verification but no remote mutation. `auto-publish` explicitly bundles commit, push, and independent replies after a successful atomic local phase. No mode authorizes `resolveReviewThread`; every replied thread remains open for reviewer assessment. Publication authority is never inferred, remembered across sessions, or delegated to subagents. This keeps the safe guided boundary while allowing a user to grant end-to-end authority deliberately.
+Review Pilot originally separated Guided, autonomous local, and autonomous publication authority into three execution modes. ADR-0002 replaces that model with two modes, in-session mode changes, and one final push.
