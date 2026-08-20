@@ -24,7 +24,7 @@ gh auth login
 
 | Mode | What it does |
 | --- | --- |
-| Guided (`guided`) — recommended | Presents one thread at a time, recommends genuine options, implements the selected option, and keeps final publication and every reply under your control. |
+| Guided (`guided`) — recommended | Presents one thread at a time, groups same-request siblings into one decision, implements the selected option, pushes once, then publishes replies after a count authorization. |
 | Automatic (`automatic`) | Critically resolves all threads without supervision, makes verified commits, integrates compatible parallel work, pushes once at the end, and replies to every safely addressable thread. |
 
 The old names `auto-local`, `auto-publish`, Auto Review, and Auto Pilot are accepted as deprecated aliases of `automatic`; they no longer select different behaviors. You can switch modes during the same resumable review.
@@ -45,10 +45,11 @@ If you omit the mode, Review Pilot asks once and recommends `guided`.
 
 ## Designed for real review sessions
 
-- Long reviews keep private, ephemeral progress outside the worktree and can pause and resume safely.
+- Long reviews keep private, ephemeral progress outside the worktree, store full thread bodies beside the journal instead of in the chat, and can resume the same paused session from a new conversation.
 - External edits, staging, commits, and pushes coexist with the review and are not blockers by themselves.
 - Automatic normally works in an isolated temporary worktree and integrates compatible local and remote history non-destructively.
 - Review Pilot performs only one push at the final review cutoff, avoiding repeated CI runs.
+- Guided shows how many reply drafts will publish after that push and waits for one authorization; Automatic publishes the batch without that confirmation. No thread is resolved.
 - Every commit Review Pilot creates is signed and verified when signing is available; missing signing configuration warns and continues unsigned.
 - Existing external commits are preserved regardless of their signing status.
 - Every thread receives its own factual Markdown reply and remains open for reviewer assessment.

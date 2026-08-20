@@ -13,20 +13,28 @@ A pull-request review conversation that GitHub still reports as unresolved, incl
 _Avoid_: Comment, pending comment
 
 **Current Item**:
-The only Active Thread presented for a human decision in Guided mode. Other queued threads remain unevaluated until they become current.
+The Guided decision unit: one Active Thread, or a Same-Request Cluster the user has accepted instead of splitting. Other queued threads remain unevaluated until they become current, except for a same-request sibling scan of the originating thread.
 _Avoid_: Full inventory, review dashboard
 
 **Guided Queue**:
-The conversation-ordered, metadata-only list of Active Threads waiting to become the Current Item. Membership does not imply classification, priority, or a proposed answer.
-_Avoid_: Background triage, automatic evaluation
+The conversation-ordered, metadata-only list of Active Threads waiting to become the Current Item. Membership does not imply classification, priority, or a proposed answer. Guided may inspect queued threads only after one is current, and only to find same-request siblings of that item.
+_Avoid_: Background triage, automatic evaluation, full-queue grouping
+
+**Same-Request Cluster**:
+Active Threads that ask for the same change to the same surface, offered as one Guided decision unit after a thread is current. Guided presents its Resolution Options in the same turn as session controls to drop members or split the cluster; choosing a technical option accepts the current membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one of them becomes current.
+_Avoid_: Similarity grouping, comment batch, related-by-file, pre-built inventory grouping
 
 **Execution Mode**:
 The current authority policy of a Resolution Session. Guided (`guided`) requires a human Resolution Option for each Current Item; Automatic (`automatic`) authorizes self-directed end-to-end resolution, one final push, and independent replies. A session may change mode without becoming a new session.
 _Avoid_: Auto Review, Auto Pilot, auto-local, auto-publish, remembered preference
 
 **Resolution Option**:
-A genuine way to address the Current Item, stated with its functional effect and meaningful trade-off. Selecting it authorizes local implementation and verification, but not publication in Guided mode.
-_Avoid_: Artificial alternative, exhaustive design
+A genuine way to address the Current Item, stated with its functional effect and meaningful trade-off. Selecting it authorizes local implementation and verification for that item — one thread or every member of an accepted Same-Request Cluster — but not publication in Guided mode.
+_Avoid_: Artificial alternative, exhaustive design, session control
+
+**Session Control**:
+A Guided choice that changes queue membership or pacing rather than the technical resolution. Defer, drop-from-cluster, and split-cluster appear in the same turn as Resolution Options and are not technical alternatives.
+_Avoid_: Resolution Option, extra membership turn
 
 **Critical Resolution**:
 The best-supported outcome for an Active Thread after challenging the feedback against product behavior, contracts, architecture, evidence, and proportional scope. It may implement the request differently, answer without code, or reject an unsupported premise.
@@ -73,12 +81,24 @@ An externally caused or pre-existing failure that prevents Review Pilot from obt
 _Avoid_: Any unrelated failure, cleanup opportunity
 
 **Resolution Journal**:
-The private, ephemeral record owned by one Resolution Session that preserves its progress, decisions, evidence, commits, checks, and exact reply drafts across pauses. It is never inherited or read by another session and is deleted after verified completion.
-_Avoid_: Shared review history, audit log, repository artifact
+The private, ephemeral record owned by one Resolution Session that preserves its progress, decisions, minimum evidence, commits, checks, and exact reply drafts across pauses. A new conversation may continue the same paused session by reacquiring its inactive lease; it is never adopted while another session holds the lease and is never used for a different PR or worktree. It is deleted after verified completion.
+_Avoid_: Shared review history, audit log, repository artifact, full thread dump
 
 **Session Lease**:
-An opaque ownership marker that prevents concurrent Review Pilot mutation of the same pull request in the same worktree without exposing the owning session's Resolution Journal.
+An opaque ownership marker that prevents concurrent Review Pilot mutation of the same pull request in the same worktree without exposing the owning session's Resolution Journal. An inactive lease for that PR and worktree may be reacquired to continue the paused session.
 _Avoid_: Shared journal, review summary
+
+**Evidence Store**:
+The session-private snapshot of fetched review threads, written beside the Resolution Journal. It holds full conversations so the primary agent does not ingest them. It is not the journal and is deleted with it.
+_Avoid_: Chat dump, journal copy, repository artifact
+
+**Working Set**:
+The only review evidence the primary agent may keep in conversation: the Resolution Journal, the metadata thread index, the Current Item's full thread, and same-request sibling candidates loaded after an index match. Completed bodies, prior tool dumps, and the Evidence Store as a whole are outside it.
+_Avoid_: Full review transcript, snapshot paste
+
+**Implementation Delegate**:
+A disposable subagent that implements and verifies a selected Current Item when subagents are available. It cannot inspect the Guided Queue, mutate GitHub, commit, push, or own the journal. When subagents are unavailable, the primary agent does this work.
+_Avoid_: Briefing worker, parallel Guided fan-out, External Change
 
 **Review Cutoff**:
 The final stable inventory captured immediately before the session's only push. Threads created after it belong to a new Resolution Session and cannot cause another push in the current one.
@@ -89,23 +109,35 @@ A change reachable from the pull request's remote head and therefore inspectable
 _Avoid_: Local fix, committed change
 
 **Publication Plan**:
-The Guided choice made at the end of review: Review Pilot either creates any needed commits and pushes, or validates and pushes commits that already exist. Either choice authorizes one final push.
-_Avoid_: Response Mode, per-comment push
+The Guided choice made at the end of review: Review Pilot either creates any needed commits and publishes, or validates existing commits and publishes. Either choice authorizes one final push, not the Thread Replies.
+_Avoid_: Response Mode, per-comment push, silent reply publication
 
 **Final Push**:
 The single push performed by Review Pilot after the Review Cutoff and integrated verification. It preserves and publishes the complete non-destructive branch history, including compatible external commits.
 _Avoid_: Incremental push, session-only push
 
 **Thread Reply**:
-An independent Markdown response explaining the verified outcome of one Active Thread. Publishing it never resolves the thread.
+An independent Markdown response explaining the verified outcome of one Active Thread, filled from that thread's Reply Shape. Publishing it never resolves the thread.
 _Avoid_: Thread resolution, collective response
 
-**Reply Approval**:
-Guided authorization to publish the exact Markdown of one Thread Reply. Automatic reply authority comes from the current Execution Mode.
-_Avoid_: Blanket response mode, implementation approval
+**Reply Draft**:
+The exact unpublished Thread Reply Markdown for one Active Thread. In Guided it is shown after verification, then a visual break introduces the next Current Item as the only question of that turn. It does not require approval; rewrite happens only if the user interrupts. Earlier drafts stay in the Resolution Journal and are not re-pasted.
+_Avoid_: Reply approval, publication, thread resolution
+
+**Reply Shape**:
+The required slot structure of a Thread Reply for one Thread Disposition. Each slot is a fact about that thread, not a canned sentence; an empty slot is omitted rather than padded. A change request that was not implemented literally adds slots for what was requested, what shipped, and the evidence for that choice.
+_Avoid_: Generic status reply, copied sibling body, Fixed, praise
+
+**Reply Publication Authorization**:
+The Guided confirmation after the verified Final Push, or after the current remote head when there is no push. It shows how many eligible Thread Reply drafts will be published and may let the user exclude some; authorizing it starts the Response Batch. Declining or leaving it unanswered does not complete the session; the session stays at this authorization with its Resolution Journal intact. Excluded drafts remain pending.
+_Avoid_: Per-reply approval, body-by-body review, pre-push reply preview
+
+**Response Batch**:
+The post-push publication phase that refreshes and publishes every authorized eligible Thread Reply. Automatic starts it after the Final Push is verified. Guided starts it only after Reply Publication Authorization. It never resolves threads.
+_Avoid_: Per-reply approval, immediate reply, thread resolution
 
 **Response Style**:
-The required voice of every Thread Reply: compact, specific, friendly, neutral, professional, and factual, with meaningful Markdown and no praise, ceremony, or internal-process narration.
+The required voice of every Thread Reply: compact, specific, friendly, neutral, professional, and factual, with meaningful Markdown and no praise, ceremony, or internal-process narration. Voice never replaces a Reply Shape.
 _Avoid_: Great catch, Updated, Fixed, let me know what you think
 
 **Signing Outcome**:

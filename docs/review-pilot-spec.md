@@ -4,7 +4,7 @@ Review Pilot resolves active GitHub pull-request feedback under one of two expli
 
 ## Execution modes
 
-- **Guided** (`guided`, recommended): expose one Current Item at a time, present genuine resolution choices, and wait for the user's selection before implementing and verifying it. The user separately selects the final Publication Plan and approves the exact Markdown of every reply.
+- **Guided** (`guided`, recommended): expose one Current Item at a time, present genuine resolution choices, and wait for the user's selection before implementing and verifying it. Same-request siblings may share that decision as a Same-Request Cluster. The user separately selects the final Publication Plan, then authorizes reply publication by draft count after the push.
 - **Automatic** (`automatic`): autonomously analyze, implement, verify, commit, integrate, push once, and reply to every safely addressable thread. It is designed to finish without supervision and treats human intervention as unavailable during ordinary execution.
 
 The legacy inputs `auto-local`, `auto-publish`, “Auto Review,” and “Auto Pilot” are deprecated aliases of Automatic; they no longer select different behavior. A new session never infers Automatic from ambiguous intent. When no mode is supplied, Review Pilot presents Guided first and recommended, then Automatic.
@@ -13,11 +13,11 @@ The mode may change during a Resolution Session. The journal, completed decision
 
 ## Session identity and private recovery
 
-Every new Resolution Session creates a new private, ephemeral Resolution Journal and never reads or adopts another session's journal. Pausing and resuming the same session is normal: it reuses its own journal and execution worktree after reconciling current Git, GitHub, and worktree state.
+Every new Resolution Session creates a new private, ephemeral Resolution Journal. Pausing and resuming the same session is normal, including a new conversation that continues the same canonical repository, PR, and worktree: it reuses its journal, Evidence Store, and execution worktree after reconciling current Git, GitHub, and worktree state.
 
-Journal storage is resolved beneath Git's common metadata directory and namespaced by canonical repository identity, PR number, worktree identity, and a random session identifier. It is schema-versioned JSON, written through atomic replacement with `0600` permissions. It stores only the identifiers, dispositions, minimum evidence, affected files, commit hashes, checks, exact pending Markdown, mutation results, mode transitions, and continuation point needed to resume. It does not copy full diffs, secrets, or large code excerpts.
+Journal storage is resolved beneath Git's common metadata directory and namespaced by canonical repository identity, PR number, worktree identity, and session identifier. It is schema-versioned JSON, written through atomic replacement with `0600` permissions. It stores only the identifiers, dispositions, minimum evidence, affected files, commit hashes, checks, exact pending Markdown, mutation results, mode transitions, and continuation point needed to resume. It does not copy full diffs, secrets, large code excerpts, or full thread conversations. The Evidence Store sits beside the journal as `threads.json` and holds those conversations.
 
-An opaque lease permits one mutating Review Pilot session per PR and worktree. Another session may detect ownership but must not enumerate, read, summarize, or inherit the owner's journal. A new session replaces an inactive lease without confirmation and starts from zero. Completion deletes the journal, releases the lease, and removes a temporary worktree; cleanup failure after verified completion is a warning rather than a failed review.
+An opaque lease permits one mutating Review Pilot session per PR and worktree and records the session it owns. Another session must not enumerate, read, summarize, or inherit a journal while that lease is active. An inactive lease for the same PR and worktree may be reacquired to continue its journal: continue/resume language does so without asking; explicit “start fresh” replaces it from zero; otherwise Review Pilot asks once, with resume recommended, and does not summarize the journal while asking. Completion deletes the journal and Evidence Store, releases the lease, and removes a temporary worktree; cleanup failure after verified completion is a warning rather than a failed review.
 
 ## Execution workspace
 
@@ -29,33 +29,37 @@ The Automatic worktree persists through pauses. Work in other worktrees remains 
 
 1. Select a mode, establish the PR target, acquire the session lease, and create or resume the journal.
 2. Verify authentication, repository identity, PR branch, local refs, remote head, execution worktree, and signing capability without mutating them.
-3. Discover applicable repository instructions progressively and collect complete GitHub thread conversations, PR discussion, diff, code, tests, and history.
-4. In Guided, create only a metadata queue in conversation order. In Automatic, build an internal inventory with dispositions, dependencies, shared causes, risk, and verification needs.
-5. Resolve items one by one. A shared implementation may cover multiple independently evaluated threads, but every thread retains its own decision and reply.
-6. Update the journal atomically after every material transition: disposition, decision, edit, check, commit, mode change, cutoff, push, or reply.
+3. Discover applicable repository instructions progressively. Fetch review threads into the Evidence Store and keep only a metadata index in conversation. Load a full thread, its Change Surface, and needed history when an item is current.
+4. In Guided, create only a metadata queue in conversation order. In Automatic, build an internal inventory with dispositions, dependencies, shared causes, risk, and verification needs without ingesting the snapshot.
+5. Resolve items one by one. A Same-Request Cluster or a Shared Resolution may cover multiple threads, but every thread retains its own disposition and Reply Draft.
+6. Update the journal atomically after every material transition: disposition, decision, edit, check, commit, mode change, cutoff, push, authorization, or reply.
 7. Reconcile concurrent activity continuously and before any mutation.
 8. Capture the Review Cutoff, integrate the outgoing history, run final checks, and perform at most one Review Pilot push.
-9. Refresh every thread and publish eligible independent replies without resolving them.
+9. After verifying the Final Push, Automatic executes the Response Batch. Guided first presents Reply Publication Authorization, then publishes only the authorized drafts.
 10. Verify remote outcomes, report exact completed and pending work, then clean up only after completion.
 
-Delegated subagents belong to the owning session rather than being treated as External Changes. Automatic may delegate independent investigations and disjoint write surfaces. Guided may delegate only the selected Current Item and never queued threads. Every delegated workstream has an explicit objective, allowed surface, constraints, and checks; delegates cannot change branches, commit, push, mutate GitHub, own the journal, or expand scope. The primary Review Pilot agent integrates and verifies their output. Independent work by the user or unrelated agents remains External Change.
+Delegated subagents belong to the owning session rather than being treated as External Changes. When subagents are available, Guided delegates implementation and verification of a selected Change Surface; Automatic may also delegate inventory classification and disjoint write surfaces. Guided never delegates queued threads or option proposals for an unselected item. Every delegated workstream has an explicit objective, allowed surface, constraints, and checks; delegates cannot change branches, commit, push, mutate GitHub, own the journal, expand scope, or return full snapshots. The primary Review Pilot agent keeps the Working Set small, asks Guided questions, writes the journal, mutates GitHub, and verifies delegate output. Independent work by the user or unrelated agents remains External Change.
 
 ## Guided decisions
 
-Guided never evaluates, classifies, groups, skips, delegates, answers, or prepares a queued thread before it becomes the Current Item. Conversation order is preserved unless the user explicitly changes it. Previously presented items may share an implementation only after the user asks or their selected solutions demonstrably converge.
+Guided never evaluates, classifies, groups, skips, delegates, answers, or prepares a queued thread before it becomes the Current Item, except for a same-request sibling scan of that item. Conversation order is preserved unless the user explicitly changes it. Previously presented items may share an implementation only after the user asks, their selected solutions demonstrably converge, or they belong to an accepted Same-Request Cluster.
 
-For the Current Item, Review Pilot states the reviewer's intent and concise evidence, then offers one to three genuine Resolution Options. The recommended option appears first; each option names its functional change and essential trade-off. “No code change” appears only when a factual reply fully addresses the thread. “Defer this thread” is always available as a session control, separate from technical solutions.
+When a thread becomes current, Review Pilot loads that thread from the Evidence Store and scans the metadata index only for Active Threads that ask for the same change to the same surface. Similar wording, author, or file proximity is insufficient. Index matches are loaded in full; those siblings form a Same-Request Cluster and become the Current Item. Completed thread bodies leave the Working Set before the next item opens.
 
-Selecting an option authorizes its local implementation and verification, including ordinary reversible technical decisions within the declared Change Surface. It does not authorize commits, push, or a reply. Material expansion is presented as a new decision. A Blocking External Failure outside the selected surface is also diagnosed and offered as a new resolution decision before Guided repairs it.
+For the Current Item, Review Pilot states the reviewer's intent and concise evidence, then offers one to three genuine Resolution Options in a single structured question. The recommended option appears first; each option names its functional change and essential trade-off. “No code change” appears only when a factual reply fully addresses the thread. Session controls appear in the same turn and are not technical alternatives: defer always; if the item is a cluster, also drop members or split into independent Current Items. Choosing a technical option accepts the current cluster membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one of them becomes current.
 
-A verified no-change option produces an exact reply draft immediately. The user may approve that one reply for immediate publication because it does not depend on a future push. A change-backed option also produces an exact draft, but publication waits until the change is visible after the Final Push. Every change-backed reply is approved individually; there is no session-wide Response Mode.
+Selecting an option authorizes its local implementation and verification, including ordinary reversible technical decisions within the declared Change Surface. When subagents are available and the option has a Change Surface, that work runs through an Implementation Delegate. It does not authorize commits, push, or a reply. Material expansion is presented as a new decision. A Blocking External Failure outside the selected surface is also diagnosed and offered as a new resolution decision before Guided repairs it.
+
+A verified option produces an exact Reply Draft in the private journal, filled from that thread's Reply Shape. A cluster member never receives a copied sibling body. Guided shows the draft, then a visual break. If more items remain, the next Current Item is the only question of that turn; if the queue is empty, the next question is the Publication Plan when the review is otherwise ready. The draft is not a question and does not require approval. Rewrite happens only if the user interrupts. No reply is published during item processing. There is no Response Mode and no per-reply approval.
 
 At the end, Guided presents the exact changes, existing commits, outgoing range, destination, and two Publication Plan choices:
 
 1. Review Pilot creates the needed commits and performs the Final Push.
 2. Review Pilot validates and performs the Final Push using commits already created by the user or another agent.
 
-Selecting either choice authorizes the complete stated plan, including that one push; Review Pilot does not ask a redundant confirmation immediately afterward.
+Selecting either choice authorizes the stated push, not the Thread Replies. Review Pilot does not ask a redundant push confirmation.
+
+After the Final Push is verified — or after the current remote head is verified when there is no push — Guided presents Reply Publication Authorization: the count of eligible Reply Drafts, with optional exclusion. Authorizing it starts the Response Batch. Declining or leaving it unanswered does not complete the session; the session remains at this authorization with its journal intact. Excluded drafts remain pending.
 
 ## Automatic critical resolution
 
@@ -104,10 +108,21 @@ Review Pilot runs final integrated verification and performs one Final Push at t
 
 ## Replies and completion
 
-Review Pilot uses `addPullRequestReviewThreadReply` only and never calls `resolveReviewThread`. Every response stands alone, uses the thread's predominant language, and is grounded in the current published state. Change requests name the published behavior; questions receive verified answers; already-addressed or incorrect requests receive concise evidence; partial results state only their actual limitation.
+Review Pilot uses `addPullRequestReviewThreadReply` only and never calls `resolveReviewThread`. Every response stands alone, uses the thread's predominant language, and is grounded in the current published state. There is no first-class GitHub batch-reply mutation; a Response Batch is one mutation per thread, optionally aliased in a single GraphQL request. On partial or ambiguous failure, refresh each thread and retry only unpublished bodies.
 
-Replies are compact, neutral, friendly, professional, and factual. They open with the direct answer, identify exact files, symbols, routes, contracts, or observable effects when useful, explain why the outcome addresses the request, and cite relevant verification. They omit praise, thanks, labels such as “Fixed,” ceremonial closings, internal tools, agents, journals, approvals, and safety conditions. Bodies are valid GitHub Flavored Markdown and are transported losslessly as API variables, then verified when formatting is sensitive.
+Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Empty slots are omitted rather than padded. Copied sibling bodies, praise, thanks, labels such as “Fixed,” ceremonial closings, internal tools, agents, journals, approvals, and safety conditions are invalid.
 
-Automatic stores exact drafts in its journal and publishes them autonomously one by one after verifying the Final Push, refreshing each thread before mutation. Guided publishes only exact individually approved drafts; no-change replies may be immediate, while change-backed replies wait for the push. An ambiguous reply mutation is refreshed before retry to prevent duplication.
+| Disposition | Required slots |
+| --- | --- |
+| Change request implemented as asked | Direct published behavior that covers the request; exact surface; why it covers this thread; verification only if it adds confidence |
+| Change request implemented as an alternative | The same slots, plus what was requested versus what shipped, and the evidence for the alternative |
+| Question | Direct answer; evidence; surface only if needed |
+| Already addressed | Direct: already true on the published head; where; why that satisfies this thread |
+| Non-actionable or incorrect | Direct: not doing it, or the premise does not hold; evidence; no lecture |
+| Partial or blocked | Only the limitation a reviewer can see; never internal safety state |
 
-A session is complete only when the closed inventory has an explicit truthful outcome and every eligible reply has been verified. A safe subset may complete with irreducibly blocked threads reported as pending. Remote interruption after a successful mutation is partially published. Paused, suspended, and partially published sessions retain their worktree and journal for same-session recovery; verified completion removes them.
+Response Style is the voice of those slots: compact, specific, friendly, neutral, professional, and factual, with meaningful GitHub Flavored Markdown. Bodies are transported losslessly as API variables and verified when formatting is sensitive.
+
+Both modes store exact drafts in the journal and publish none before the Final Push. Automatic executes the Response Batch after the push is verified. Guided executes it only after Reply Publication Authorization. Review Pilot then verifies each published result while leaving every thread open.
+
+A session is complete only when the closed inventory has an explicit truthful outcome and every authorized eligible reply has been verified. Unanswered Reply Publication Authorization is a pause, not completion. A safe subset may complete with irreducibly blocked or excluded threads reported as pending. Remote interruption after a successful mutation is partially published. Paused, suspended, and partially published sessions retain their worktree, journal, and Evidence Store for same-session recovery, including a new conversation that reacquires an inactive lease; verified completion removes them.

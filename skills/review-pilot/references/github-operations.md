@@ -2,7 +2,7 @@
 
 Use GitHub review-thread nodes rather than flat pull-request comments. Only the primary Review Pilot agent that owns the session may mutate GitHub. Review Pilot never resolves review threads.
 
-Guided permits an immediate no-change reply only after the user approves its exact Markdown. Change-backed Guided replies require individual exact-draft approval after the Final Push. Automatic authorizes commit, one Final Push, and independent replies. No mode authorizes `resolveReviewThread`.
+Guided and Automatic both defer every reply until the review's publication phase. After the Final Push is verified, Automatic executes the Response Batch. Guided first presents Reply Publication Authorization — the eligible draft count, with optional exclusion — and publishes only the authorized drafts. No mode authorizes `resolveReviewThread` or per-reply approval.
 
 ## Authentication environment
 
@@ -12,22 +12,21 @@ If the bundled Python helper cannot see authentication but direct `gh` succeeds,
 
 ## Read contract
 
-The minimum usable thread record contains:
+Write the full snapshot to the Evidence Store. Keep only a metadata index in the conversation. The minimum index record contains thread node ID, `isResolved`, `isOutdated`, path, line data, comment count, first author, and first-comment body. A loaded Current Item still needs the complete conversation: every comment in chronological order with comment node/database ID, author, body, URL, and timestamps.
 
-- thread node ID
-- `isResolved`
-- `isOutdated`
-- path and current/original line data
-- every comment in chronological order
-- comment node/database ID, author, body, URL, and timestamps
-
-Run:
+Refresh the store (stdout is the index, not the snapshot):
 
 ```sh
-python3 scripts/fetch_review_threads.py --pr 123 --repo owner/name
+python3 scripts/fetch_review_threads.py --pr 123 --repo owner/name --active-only --output /path/to/threads.json
 ```
 
-Omit `--repo` inside the target repository. The script uses `gh repo view` to infer it.
+Load one thread:
+
+```sh
+python3 scripts/fetch_review_threads.py --from-snapshot /path/to/threads.json --thread THREAD_ID
+```
+
+Omit `--repo` inside the target repository. The script uses `gh repo view` to infer it. Never paste the snapshot or a multi-thread dump into the conversation. Without `--output`, the helper still dumps every thread to stdout; do not use that path in a Resolution Session.
 
 ## Reply mutation
 
@@ -43,7 +42,7 @@ mutation Reply($threadId: ID!, $body: String!) {
 
 Pass the Markdown body as a GraphQL variable using a JSON input file or an equivalently lossless API mechanism. Never interpolate it into a shell command: command substitution and quoting can corrupt backticks, links, fenced code, or emphasis. Fetch Markdown-sensitive replies after creation and verify that GitHub stored the intended body.
 
-Replies and thread resolution are distinct mutations. Review Pilot uses only `addPullRequestReviewThreadReply`; it never calls `resolveReviewThread`. Do not retry a mutation blindly after an ambiguous network failure. Refresh first and compare published identities/body to avoid duplicates.
+Replies and thread resolution are distinct mutations. Review Pilot uses only `addPullRequestReviewThreadReply`; it never calls `resolveReviewThread`. GitHub has no first-class batch-reply mutation. A Response Batch is one mutation per thread; multiple replies may be aliased in one GraphQL request. Do not retry a mutation blindly after an ambiguous or partial failure. Refresh first and compare published identities/body; retry only unpublished threads.
 
 ## Concurrent history and final publication
 
@@ -57,4 +56,4 @@ Run final integrated verification, then make one normal push to the verified PR 
 
 Threads created after the Review Cutoff belong to a new session and do not cause a second push. If post-cutoff state invalidates a reply that has not been published, leave it pending instead of making an obsolete claim.
 
-For replies backed by changes, reply independently only after the Final Push is verified. A Guided no-change reply may be published immediately from current PR evidence after exact approval. Refresh every thread before mutation, skip it if another participant resolved it, and leave every replied thread open.
+Publish replies only after the Final Push is verified. When there is no outgoing history, verify the current remote head and skip an empty push. Automatic then starts the Response Batch. Guided starts it only after Reply Publication Authorization. Refresh every thread before mutation, skip it if another participant resolved it, and leave every replied thread open. Do not ask for per-reply approval or resolve any thread.
