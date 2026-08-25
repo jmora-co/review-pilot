@@ -13,12 +13,28 @@ A pull-request review conversation that GitHub still reports as unresolved, incl
 _Avoid_: Comment, pending comment
 
 **Current Item**:
-The Guided decision unit: one Active Thread, or a Same-Request Cluster the user has accepted instead of splitting. Other queued threads remain unevaluated until they become current, except for a same-request sibling scan of the originating thread.
+The sole Guided decision currently presented to the user: one Active Thread, or a Same-Request Cluster the user may accept instead of splitting. It stops being current when a Resolution Option is selected or a Session Control returns it to the queue.
 _Avoid_: Full inventory, review dashboard
 
 **Guided Queue**:
 The conversation-ordered, metadata-only list of Active Threads waiting to become the Current Item. Membership does not imply classification, priority, or a proposed answer. Guided may inspect queued threads only after one is current, and only to find same-request siblings of that item.
 _Avoid_: Background triage, automatic evaluation, full-queue grouping
+
+**Guided Pipeline**:
+Guided's fixed pacing model: one human Current Item at a time while previously Approved Resolutions execute serially in the background. It changes execution timing, never Guided authority or the two-mode model.
+_Avoid_: Third mode, parallel Guided fan-out, automatic decision
+
+**Guided Label**:
+A session-stable `G#` identifier assigned to one Active Thread and never renumbered or reused. A thread may also be identified by its GitHub URL, node ID, or an unambiguous description.
+_Avoid_: Queue position, cluster ID
+
+**Approved Resolution**:
+A Guided Resolution Option selected by the user and authorized for local implementation and verification. Approved Resolutions form an unbounded, conversation-ordered execution queue and remain replaceable until verified.
+_Avoid_: Automatic decision, published change, completed item
+
+**In-Flight Resolution**:
+The sole Approved Resolution currently being implemented or verified. A changed decision supersedes it at a safe boundary; Review Pilot preserves and reconciles useful work instead of reverting it automatically.
+_Avoid_: Current Item, parallel implementation
 
 **Same-Request Cluster**:
 Active Threads that ask for the same change to the same surface, offered as one Guided decision unit after a thread is current. Guided presents its Resolution Options in the same turn as session controls to drop members or split the cluster; choosing a technical option accepts the current membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one of them becomes current.
@@ -81,7 +97,7 @@ An externally caused or pre-existing failure that prevents Review Pilot from obt
 _Avoid_: Any unrelated failure, cleanup opportunity
 
 **Resolution Journal**:
-The private, ephemeral record owned by one Resolution Session that preserves its progress, decisions, minimum evidence, commits, checks, and exact reply drafts across pauses. A new conversation may continue the same paused session by reacquiring its inactive lease; it is never adopted while another session holds the lease and is never used for a different PR or worktree. It is deleted after verified completion.
+The private, ephemeral record owned by one Resolution Session that preserves stable Guided Labels, pipeline state, decisions, minimum evidence, commits, checks, and exact reply drafts across pauses. A new conversation may continue the same paused session by reacquiring its inactive lease; it is never adopted while another session holds the lease and is never used for a different PR or worktree. It is deleted after verified completion.
 _Avoid_: Shared review history, audit log, repository artifact, full thread dump
 
 **Session Lease**:
@@ -93,12 +109,12 @@ The session-private snapshot of fetched review threads, written beside the Resol
 _Avoid_: Chat dump, journal copy, repository artifact
 
 **Working Set**:
-The only review evidence the primary agent may keep in conversation: the Resolution Journal, the metadata thread index, the Current Item's full thread, and same-request sibling candidates loaded after an index match. Completed bodies, prior tool dumps, and the Evidence Store as a whole are outside it.
+The only review evidence the primary agent may keep in conversation: the Resolution Journal, metadata for the Guided Pipeline, the Current Item's full thread, and same-request sibling candidates loaded after an index match. Selected and completed thread bodies, prior tool dumps, and the Evidence Store as a whole are outside it.
 _Avoid_: Full review transcript, snapshot paste
 
 **Implementation Delegate**:
-A disposable subagent that implements and verifies a selected Current Item when subagents are available. It cannot inspect the Guided Queue, mutate GitHub, commit, push, or own the journal. When subagents are unavailable, the primary agent does this work.
-_Avoid_: Briefing worker, parallel Guided fan-out, External Change
+A disposable subagent that implements and verifies the In-Flight Resolution when subagents are available. It cannot inspect the Guided Queue, mutate GitHub, commit, push, own the journal, or run beside another mutating delegate in Guided. When subagents are unavailable, the primary agent does this work.
+_Avoid_: Briefing worker, concurrent writer, External Change
 
 **Review Cutoff**:
 The final stable inventory captured immediately before the session's only push. Threads created after it belong to a new Resolution Session and cannot cause another push in the current one.
@@ -121,7 +137,7 @@ An independent Markdown response explaining the verified outcome of one Active T
 _Avoid_: Thread resolution, collective response
 
 **Reply Draft**:
-The exact unpublished Thread Reply Markdown for one Active Thread. In Guided it is shown after verification, then a visual break introduces the next Current Item as the only question of that turn. It does not require approval; rewrite happens only if the user interrupts. Earlier drafts stay in the Resolution Journal and are not re-pasted.
+The exact unpublished Thread Reply Markdown for one Active Thread. Guided shows newly verified drafts together at the next safe transition, separately from its next Current Item, and never repeats drafts already shown.
 _Avoid_: Reply approval, publication, thread resolution
 
 **Reply Shape**:

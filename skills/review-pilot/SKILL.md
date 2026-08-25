@@ -22,12 +22,12 @@ Resolve active PR feedback end to end under one of two authority policies. Treat
 
 Recognize exactly two modes:
 
-1. **Guided** (`guided`, recommended): show one Current Item, offer genuine choices, and wait for the user to select a resolution before local implementation and verification. Same-request siblings may share that decision. The Publication Plan authorizes one push; Guided then authorizes reply publication by draft count.
+1. **Guided** (`guided`, recommended): show one human Current Item at a time while previously Approved Resolutions execute serially in the background. Same-request siblings may share that decision. The Publication Plan authorizes one push; Guided then authorizes reply publication by draft count.
 2. **Automatic** (`automatic`): autonomously analyze, implement, verify, commit, integrate, push once, and reply to all safely addressable threads. Operate without assuming that a user is available.
 
 Use a structured user-question tool when available, otherwise a numbered list. Put Guided first and label it recommended. Use an explicitly named mode without asking again. Accept `auto-local`, `auto-publish`, “Auto Review,” “Auto Pilot,” and common punctuation variants only as deprecated aliases of Automatic; do not preserve their old behavior.
 
-Automatic is opt-in for each new session and is never inferred from ambiguous language. A session may switch modes when the user explicitly requests it. Record the transition and effective point in the journal, retain the same worktree and completed state, and apply the new authority only to pending work. Never reopen completed items or revoke completed mutations.
+Automatic is opt-in for each new session and is never inferred from ambiguous language. Guided always uses its pipeline; it is not a third mode or an option to select. A session may switch modes when the user explicitly requests it. Guided-to-Automatic preserves human Approved Resolutions and grants autonomous authority only for undecided work. Automatic-to-Guided lets work already mutating the worktree finish and returns unstarted automatic decisions to Guided for human choice. Record the transition and effective point in the journal, retain the same worktree and completed state, and never reopen completed items or revoke completed mutations.
 
 A new session starts with a new empty journal. Resume the existing journal when this is the same paused Resolution Session, including a new conversation that continues the same canonical repository, PR, and worktree.
 
@@ -46,13 +46,13 @@ Do not read, enumerate, summarize, or adopt a journal while another session hold
 3. Snapshot existing state for attribution without treating dirtiness, staging, commits, or remote movement as blockers.
 4. A new Guided session uses the current worktree. A new Automatic session normally creates a temporary detached worktree from the remote PR head. The execution worktree remains fixed across mode changes and persists across pauses.
 5. Resolve the metadata root with `git rev-parse --git-common-dir`. Namespace journals, leases, and the Evidence Store by canonical `owner/repository`, PR number, Git worktree identity, and session ID. Never key only by folder name. The lease is per PR and worktree and records the session ID it currently owns.
-6. Create a schema-versioned JSON Resolution Journal with `0600` permissions. Write through a same-directory temporary file, `fsync` when available, and atomic replacement. Store only session/mode identity, thread identifiers, dispositions, minimum evidence, decisions, affected files, commits, checks, exact pending reply Markdown, mutation results, transitions, cutoff, and continuation point. Never store secrets, full diffs, large code copies, or full thread conversations.
+6. Create a schema-versioned JSON Resolution Journal with `0600` permissions. Write through a same-directory temporary file, `fsync` when available, and atomic replacement. Store only session/mode identity, stable Guided Labels, pipeline states and order, thread identifiers, dispositions, minimum evidence, decisions, affected files, commits, checks, exact pending reply Markdown, mutation results, transitions, cutoff, and continuation point. Never store secrets, full diffs, large code copies, or full thread conversations.
 7. Write the Evidence Store beside the journal as `threads.json` with `0600` permissions and the same atomic replacement. It holds fetched thread conversations. It is not the journal.
 8. Use an opaque lease to permit one mutating Review Pilot session per PR and worktree. An inactive lease may be reacquired to continue its journal and Evidence Store as in section 1. Remove replaced or completed artifacts opaquely without importing them into the conversation.
 
 Update the journal after every material state transition, not only at the end. On same-session resume, treat it as memory of intent rather than current truth: refresh Git, GitHub, worktree state, and published mutations; reconcile differences before continuing; regenerate stale decisions or drafts.
 
-Keep the primary Working Set small: the journal, the metadata thread index, the Current Item's full thread, and sibling candidates loaded after an index match. Do not paste the Evidence Store, a multi-thread dump, completed thread bodies, prior tool dumps, or old Reply Drafts back into the conversation. Reconstruct from the journal and Evidence Store after compaction.
+Keep the primary Working Set small: the journal, pipeline metadata, the metadata thread index, the Current Item's full thread, and sibling candidates loaded after an index match. Once selected, drop full thread bodies from the parent while the delegate retains only its assigned resolution context. Do not paste the Evidence Store, a multi-thread dump, completed thread bodies, prior tool dumps, or old Reply Drafts back into the conversation. Reconstruct from the journal and Evidence Store after compaction.
 
 ### Sandbox-aware GitHub authentication
 
@@ -90,7 +90,7 @@ Prefer decision evidence in this order:
 
 ## 4. Build the inventory without violating mode boundaries
 
-In Guided, collect only a metadata queue of active thread IDs, anchors, and conversation order. Do not inspect, evaluate, classify, group, skip, defer, answer, delegate, or draft for queued items except the same-request sibling scan of the Current Item in section 5. Preserve order unless the user explicitly changes it. Recalculate membership after completed items and relevant drift without evaluating queued content.
+In Guided, collect only a metadata queue of active thread IDs, stable session-local `G#` labels, anchors, and conversation order. Never renumber or reuse a label during the session. Do not inspect, evaluate, classify, group, skip, defer, answer, delegate, or draft for queued items except the same-request sibling scan of the Current Item in section 5. Preserve order unless the user explicitly changes it. Recalculate membership after completed items and relevant drift without evaluating queued content; add new pre-cutoff threads immediately.
 
 In Automatic, classify every active thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable. Use the metadata index and load full threads from the Evidence Store one at a time, or delegate that classification when subagents are available. Do not ingest the snapshot. Order work by dependencies, risk, and ability to unlock other work. A thread is implementation-eligible only when evidence supports a change; it is response-eligible only when current published state supports a truthful reply.
 
@@ -98,10 +98,10 @@ One implementation may address multiple threads only when they are an accepted S
 
 Delegated subagents are part of the current session, not External Changes. When subagents are available:
 
-- **Guided**: after the user selects the Current Item's option, delegate implementation and verification of a Change Surface as an Implementation Delegate. The parent still asks the question, writes the journal, and mutates GitHub. Do not delegate a no-code factual reply that only needs a Reply Draft. Never let a delegate inspect queued threads or propose options for an unselected item.
+- **Guided**: after the user selects the Current Item's option, enqueue it as an Approved Resolution. Run at most one mutating Implementation Delegate for the In-Flight Resolution while the parent presents later Current Items. The parent still asks every question, writes the journal, and mutates GitHub. Do not delegate a no-code factual reply that only needs a Reply Draft. Never let a delegate inspect queued threads or propose options for an unselected item.
 - **Automatic**: delegate disjoint write surfaces and large independent investigations, including inventory classification against the Evidence Store.
 
-Give every delegate an explicit objective, allowed surface, constraints, and checks. Delegates may not change branches, create commits, push, mutate GitHub, own the journal, expand scope, or return full snapshots. They return affected files, Verification Evidence, and Reply Drafts. The primary agent integrates and verifies. When subagents are unavailable, the primary agent does the same work inside the Working Set. Work produced independently by the user or another agent outside that contract remains External Change and follows section 7.
+Give every delegate an explicit objective, allowed surface, constraints, and checks. Delegates may not change branches, create commits, push, mutate GitHub, own the journal, expand scope, or return full snapshots. They return affected files, Verification Evidence, and Reply Drafts. The primary agent integrates and verifies. Guided has one writer: never start another mutating delegate until the In-Flight Resolution reaches a safe terminal state. When subagents are unavailable, the primary agent does the same serial work inside the Working Set. Work produced independently by the user or another agent outside that contract remains External Change and follows section 7.
 
 ## 5. Resolve a Guided Current Item
 
@@ -109,16 +109,26 @@ When a thread becomes current:
 
 1. Load its full thread from the Evidence Store and inspect applicable rules. Do not load the rest of the snapshot.
 2. Scan the metadata index only for siblings that ask for the same change to the same surface. Similar wording, author, or file proximity is insufficient. Load full threads only for index matches, then those siblings become a Same-Request Cluster and that cluster is the Current Item.
-3. State the reviewer's intent and decisive evidence briefly. For a cluster, list the member threads.
-4. In one structured question, offer one to three genuine Resolution Options. Put the recommended option first and label it **Recommended**. Give each a short name plus one sentence covering its functional effect and essential trade-off.
-5. Offer “no code change” only when a factual reply fully addresses the item.
-6. In the same turn, offer session controls that are not technical alternatives: always “defer this thread”; for a cluster, also drop members or split into independent Current Items.
-7. Choosing a technical option accepts the current cluster membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one of them becomes current.
-8. Use a structured question when available; otherwise accept the option number.
+3. Build one decision card containing only:
+   - the complete original conversation in chronological order, each comment in its own Markdown code block using a fence longer than any backtick run in the literal body; for a cluster, show one labeled block sequence per member
+   - one specific question prefixed by `G# · path:line`, falling back to `G# · path` when no line exists, or all member labels for a cluster
+   - one to three genuine Resolution Options, recommended first, each with its functional effect and essential trade-off
+   - Session Controls after the technical options: always defer; for a cluster, drop members or split
+4. Offer “no code change” only when a factual reply fully addresses the item. Do not add a progress summary or separate evidence section to the card.
+5. Use a structured question only when it preserves this exact card; otherwise use a plain numbered choice. Accept a number, option name, or free-text alternative.
+6. Choosing a technical option accepts the displayed cluster membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one becomes current.
 
-The selected option authorizes local implementation and verification, including ordinary reversible decisions inside its stated Change Surface. It does not authorize commits or the final publication flow. If the required surface expands materially, present that expansion as a new option rather than assuming authority. When subagents are available and the option has a Change Surface, run that work through an Implementation Delegate.
+The selected option becomes an Approved Resolution and immediately releases the parent to open the next conversation-ordered Current Item. The Approved queue has no fixed limit. Selection authorizes local implementation and verification, including ordinary reversible decisions inside its stated Change Surface; it does not authorize commits, push, or replies. Restate a free-text choice that materially expands the surface as a new option with its effect and trade-off before authorization.
 
-After each selected resolution, verify proportionally and save an exact Reply Draft per affected thread, filled from that thread's Reply Shape. Never copy a sibling body. Show the draft, then a visual break. If more items remain, the next Current Item is the only question of that turn. If the queue is empty, the next question is the Publication Plan when the review is otherwise ready. The draft is not a question and does not require approval. Rewrite a shown draft only if the user interrupts and points to it. Do not re-paste earlier drafts; they live in the journal. Do not publish during item processing, including a factual no-change reply. There is no Response Mode or per-reply approval. Drop completed thread bodies from the Working Set before opening the next item.
+Drain Approved Resolutions in original order through one In-Flight Resolution. Before execution, revalidate the choice against the current worktree and completed results. Execute without another question when its effect remains valid. If it changed materially, return it as the next Current Item after the user's current question. The decision lane may read the live worktree when evidence is stable; wait only when an in-flight result is necessary to formulate truthful options. File or module overlap alone is not a dependency.
+
+Allow the user to replace an Approved Resolution by `G#`, GitHub URL/node ID, or an unambiguous description. If a description matches multiple items, show labeled candidates and change nothing. A pending replacement keeps its queue position unless the user reprioritizes it. For an In-Flight replacement, stop at a safe boundary, record partial work, reuse what remains valid, and prioritize the replacement; never revert partial work automatically.
+
+An ordinary blocker pauses only its resolution, lets independent approved work continue, and returns as the next Current Item at a safe transition. Interrupt a question only when new evidence invalidates its options, reveals a security or data-integrity risk, or establishes Harmful Drift that makes continuation unsafe.
+
+After each resolution, save one exact Reply Draft per affected thread, filled from its Reply Shape; never copy a sibling body. At the next safe transition, show every newly verified result with its checks and drafts once, separately before the next decision card. A completed result does not interrupt a current question unless it meets the critical threshold. Do not publish during item processing, including a factual no-change reply. There is no Response Mode or per-reply approval.
+
+When interaction pauses, continue draining already Approved Resolutions until another human choice is required. If the process itself stops, persist the exact pipeline state; same-session recovery reconciles partial work and resumes authorized resolutions without asking again.
 
 Do not create commits during Guided item processing. The user or another agent may edit, stage, or commit at any time; refresh attribution and continue unless that activity creates Harmful Drift.
 
@@ -159,7 +169,7 @@ Only actual Harmful Drift blocks: an external change must revert, damage, invali
 
 ## 8. Verify and repair blockers
 
-Choose proportional checks from repository rules and risk. Start with the narrowest useful test, lint, typecheck, build, or observable contract and broaden before publication when justified. Diagnose and correct failures caused by Session Changes. Require new evidence before repeating a failed strategy; after stalled attempts, change source, tool, or approach.
+Choose proportional checks from repository rules and risk. In Guided, each resolution runs the narrowest useful check that can catch its regression; after its pipeline drains, run justified shared or expensive checks once over the integrated result. Diagnose and correct failures caused by Session Changes. If two approved outcomes conflict, repair autonomously only when both functional decisions remain intact; otherwise return the conflict as a new Current Item. Require new evidence before repeating a failed strategy; after stalled attempts, change source, tool, or approach.
 
 Record pre-existing or external failures as warnings and continue when independent evidence still verifies the resolution. If a failure persists and genuinely prevents verification or completion, diagnose it as a Blocking External Failure:
 
@@ -170,7 +180,7 @@ Never turn blocker repair into general repository cleanup.
 
 ## 9. Commit, sign, cut off, and push once
 
-Automatic may create coherent local commits during review. Guided waits until all Current Items are processed, then shows Session Changes, external changes, existing commits, outgoing history, destination, and exactly two Publication Plan choices:
+Automatic may create coherent local commits during review. Guided waits until every Approved Resolution is verified, blocked, deferred, or returned for a new human decision, then shows Session Changes, external changes, existing commits, outgoing history, destination, and exactly two Publication Plan choices:
 
 1. **Create commits and publish**: Review Pilot creates the needed commits, integrates history, verifies, and performs the Final Push.
 2. **Publish existing commits**: Review Pilot validates commits already created by the user or another agent, integrates history, verifies, and performs the Final Push.
@@ -194,7 +204,7 @@ Immediately before publication, refresh commits and threads until a stable inven
 
 Integrate all compatible local and remote PR history non-destructively, run final integrated verification, and perform one normal push to the verified PR head branch. Do not force-push. If suspended before cutoff, preserve local commits and do not push a subset. After an ambiguous push failure, refresh remote state before retrying.
 
-Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all non-deferred Current Items and its selected Publication Plan are ready. Reply publication still requires Reply Publication Authorization.
+Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all non-deferred Current Items and Approved Resolutions have settled and its selected Publication Plan is ready. Reply publication still requires Reply Publication Authorization.
 
 ## 10. Publish the response batch
 
@@ -232,7 +242,8 @@ On pause, suspension, or partial publication, persist the continuation point and
 2. refresh Git, GitHub, worktree state, threads, commits, and published mutations
 3. reconcile compatible external activity
 4. revalidate decisions, checks, and drafts affected by drift
-5. continue from the first incomplete truthful transition
+5. reconcile any partial In-Flight Resolution, preserving useful work
+6. resume Approved Resolutions without repeating human authorization and continue from the first incomplete truthful transition
 
 Do not retry a remote operation merely because the journal says it was pending; inspect the remote result first.
 
