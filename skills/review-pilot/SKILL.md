@@ -88,11 +88,21 @@ Prefer decision evidence in this order:
 5. trustworthy connected sources
 6. general engineering conventions
 
+Treat each eligible thread as a premise to validate, not an instruction. A thread becomes eligible when it is the Guided Current Item or Automatic selects it from the inventory. Perform a Critical Assessment before proposing, choosing, implementing, or drafting a response:
+
+1. Read the complete thread, relevant PR change, and current governing behavior or contract.
+2. Inspect callers, tests, and authoritative sources when they can materially confirm or challenge the premise. When origin or intent matters, trace change lineage with `git blame` and the introducing commit or pull request. Treat lineage as context, never a verdict; current requirements, contracts, and observable behavior govern.
+3. Identify the premise as valid, partial, invalid, or uncertain. Keep conflicts between reliable sources explicit instead of choosing the source that agrees with the reviewer.
+4. Stop when you can explain the premise, current reality, and effect of each relevant action without a material assumption. Use no confidence score.
+5. Rank concrete actions by functional correctness and contracts; security, data integrity, and compatibility; architecture; maintainability and verification; relevant measurable performance; then convenience.
+
+Code predating the PR is evidence of lineage, not automatic proof that feedback is out of scope. Determine whether the PR changed its contract, made the concern relevant, or depends on that code.
+
 ## 4. Build the inventory without violating mode boundaries
 
 In Guided, collect only a metadata queue of active thread IDs, stable session-local `G#` labels, anchors, and conversation order. Never renumber or reuse a label during the session. Do not inspect, evaluate, classify, group, skip, defer, answer, delegate, or draft for queued items except the same-request sibling scan of the Current Item in section 5. Preserve order unless the user explicitly changes it. Recalculate membership after completed items and relevant drift without evaluating queued content; add new pre-cutoff threads immediately.
 
-In Automatic, classify every active thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable. Use the metadata index and load full threads from the Evidence Store one at a time, or delegate that classification when subagents are available. Do not ingest the snapshot. Order work by dependencies, risk, and ability to unlock other work. A thread is implementation-eligible only when evidence supports a change; it is response-eligible only when current published state supports a truthful reply.
+In Automatic, classify every active thread as a change request, question, already addressed, clarification requested, blocked or ambiguous, or non-actionable. Use the metadata index and load full threads from the Evidence Store one at a time, or delegate that classification when subagents are available. Do not ingest the snapshot. Order work by dependencies, risk, and ability to unlock other work. A thread is implementation-eligible only when evidence supports a change; it is response-eligible only when current published state supports a truthful reply.
 
 One implementation may address multiple threads only when they are an accepted Same-Request Cluster or a demonstrated root cause, contract, dependency, or coherent shared solution justifies it. Similar wording, author, or file proximity is insufficient. Evaluate and reply to every included thread independently.
 
@@ -108,19 +118,21 @@ Give every delegate an explicit objective, allowed surface, constraints, and che
 When a thread becomes current:
 
 1. Load its full thread from the Evidence Store and inspect applicable rules. Do not load the rest of the snapshot.
-2. Scan the metadata index only for siblings that ask for the same change to the same surface. Similar wording, author, or file proximity is insufficient. Load full threads only for index matches, then those siblings become a Same-Request Cluster and that cluster is the Current Item.
+2. Perform its Critical Assessment. Scan the metadata index only for siblings that appear to ask for the same change to the same surface. Load and assess index matches in full; form a Same-Request Cluster only when they share premise, material context, Change Surface, and Resolution Options. Similar wording, author, or file proximity is insufficient.
 3. Build one decision card containing only:
    - the complete original conversation in chronological order, each comment in its own Markdown code block using a fence longer than any backtick run in the literal body; for a cluster, show one labeled block sequence per member
-   - one specific question prefixed by `G# · path:line`, falling back to `G# · path` when no line exists, or all member labels for a cluster
-   - one to three genuine Resolution Options, recommended first, each with its functional effect and essential trade-off
-   - Session Controls after the technical options: always defer; for a cluster, drop members or split
-4. Offer “no code change” only when a factual reply fully addresses the item. Do not add a progress summary or separate evidence section to the card.
+   - one specific question prefixed by `G# · path:line`, falling back to `G# · path` when no line exists, or all member labels for a cluster; include only the Critical Assessment context needed to understand the scenario
+   - one to three genuine, concrete Resolution Options, best-supported first, each with its functional effect and essential trade-off
+   - for a cluster only, Session Controls to drop members or split
+4. Every Resolution Option performs a useful action: implement a bounded change, refactor a justified surface, preserve code and answer with evidence, or request exact missing information. When evidence remains insufficient, show at least one potential solution with its unresolved assumption and an option that asks for the missing information. Offer no generic Defer option and never invent an alternative merely to oppose the recommendation.
 5. Use a structured question only when it preserves this exact card; otherwise use a plain numbered choice. Accept a number, option name, or free-text alternative.
-6. Choosing a technical option accepts the displayed cluster membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one becomes current.
+6. Choosing an option accepts the displayed cluster membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one becomes current.
 
-The selected option becomes an Approved Resolution and immediately releases the parent to open the next conversation-ordered Current Item. The Approved queue has no fixed limit. Selection authorizes local implementation and verification, including ordinary reversible decisions inside its stated Change Surface; it does not authorize commits, push, or replies. Restate a free-text choice that materially expands the surface as a new option with its effect and trade-off before authorization.
+The selected option becomes an Approved Resolution and immediately releases the parent to open the next conversation-ordered Current Item. The Approved queue has no fixed limit. Selection authorizes local execution and verification, including ordinary reversible decisions inside its stated Change Surface; it does not authorize commits, push, or replies.
 
-Drain Approved Resolutions in original order through one In-Flight Resolution. Before execution, revalidate the choice against the current worktree and completed results. Execute without another question when its effect remains valid. If it changed materially, return it as the next Current Item after the user's current question. The decision lane may read the live worktree when evidence is stable; wait only when an in-flight result is necessary to formulate truthful options. File or module overlap alone is not a dependency.
+Apply the Critical Assessment to a free-text alternative before execution. Accept it without another question when it is coherent, safe, and within the stated surface. Restate it with its effect and trade-off when it materially expands that surface or conflicts with material evidence. Refuse an action with a clear security, data-loss, or proven contract-breaking risk and propose the closest safe action.
+
+Drain Approved Resolutions in original order through one In-Flight Resolution. Before execution, revalidate its premise, evidence, and effect against the current worktree and completed results. Execute without another question when the conclusion remains valid. If it changed materially, return it as the next Current Item after the user's current question. The decision lane may read the live worktree when evidence is stable; wait only when an in-flight result is necessary to formulate truthful options. File or module overlap alone is not a dependency.
 
 Allow the user to replace an Approved Resolution by `G#`, GitHub URL/node ID, or an unambiguous description. If a description matches multiple items, show labeled candidates and change nothing. A pending replacement keeps its queue position unless the user reprioritizes it. For an In-Flight replacement, stop at a safe boundary, record partial work, reuse what remains valid, and prioritize the replacement; never revert partial work automatically.
 
@@ -134,20 +146,11 @@ Do not create commits during Guided item processing. The user or another agent m
 
 ## 6. Resolve critically in Automatic
 
-Treat every comment as a request to validate, not an order to implement literally. Test its premise against contracts and evidence. Choose among implementing it as requested, implementing a better-supported alternative, answering without code, or rejecting an incorrect/non-actionable premise with concise evidence.
-
-Rank alternatives by:
-
-1. functional correctness and verified contracts
-2. security, data integrity, and compatibility
-3. existing architecture and established patterns
-4. maintainability, clarity, and testability
-5. relevant measurable performance
-6. implementation size, speed, and convenience
+Apply the same Critical Assessment autonomously. Choose among implementing the request, implementing a better-supported action, preserving code and answering with evidence, or requesting exact missing information when that is a safe resolution.
 
 Choose the best outcome within the feedback's demonstrated scope. Do not create speculative abstractions, incidental cleanup, or unrelated refactors. A larger solution wins only when evidence shows the smaller one would remain incorrect or architecturally degraded.
 
-Automatic asks no ordinary questions and must be self-sustaining. Investigate further, consult another authoritative source, minimize the problem, and change technique after stalled attempts. Isolate an irreducibly blocked thread and continue independent work. At the cutoff, publish the coherent verified subset and leave blocked items pending; withhold the whole push only when the subset itself is unsafe or incoherent.
+Automatic asks no ordinary questions and must be self-sustaining. Investigate further, consult another authoritative source, minimize the problem, and change technique after stalled attempts. If reliable evidence remains contradictory, change no code and publish no speculative reply for that thread. Isolate it and continue independent work. At the cutoff, publish the coherent verified subset and leave the exact uncertainty pending; withhold the whole push only when the subset itself is unsafe or incoherent.
 
 Exceptional hard limits are unavailable credentials/permissions, destructive action without authority, an invalid signature created by Review Pilot, and Harmful Drift that cannot be integrated safely. Record exact evidence and suspend only the affected boundary; do not invent successful outcomes.
 
@@ -180,7 +183,7 @@ Never turn blocker repair into general repository cleanup.
 
 ## 9. Commit, sign, cut off, and push once
 
-Automatic may create coherent local commits during review. Guided waits until every Approved Resolution is verified, blocked, deferred, or returned for a new human decision, then shows Session Changes, external changes, existing commits, outgoing history, destination, and exactly two Publication Plan choices:
+Automatic may create coherent local commits during review. Guided waits until every Approved Resolution is verified, blocked, or returned for a new human decision, then shows Session Changes, external changes, existing commits, outgoing history, destination, and exactly two Publication Plan choices:
 
 1. **Create commits and publish**: Review Pilot creates the needed commits, integrates history, verifies, and performs the Final Push.
 2. **Publish existing commits**: Review Pilot validates commits already created by the user or another agent, integrates history, verifies, and performs the Final Push.
@@ -204,7 +207,7 @@ Immediately before publication, refresh commits and threads until a stable inven
 
 Integrate all compatible local and remote PR history non-destructively, run final integrated verification, and perform one normal push to the verified PR head branch. Do not force-push. If suspended before cutoff, preserve local commits and do not push a subset. After an ambiguous push failure, refresh remote state before retrying.
 
-Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all non-deferred Current Items and Approved Resolutions have settled and its selected Publication Plan is ready. Reply publication still requires Reply Publication Authorization.
+Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all Current Items and Approved Resolutions have settled and its selected Publication Plan is ready. Reply publication still requires Reply Publication Authorization.
 
 ## 10. Publish the response batch
 
@@ -226,11 +229,14 @@ Fill every Thread Reply from the Reply Shape of its disposition. Each slot is a 
 | Change request implemented as asked | Direct published behavior that covers the request; exact surface; why it covers this thread; verification only if it adds confidence |
 | Change request implemented as an alternative | The same slots, plus what was requested versus what shipped, and the evidence for the alternative |
 | Question | Direct answer; evidence; surface only if needed |
+| Clarification requested | Exact missing information; why it affects the resolution; one direct question |
 | Already addressed | Direct: already true on the published head; where; why that satisfies this thread |
 | Non-actionable or incorrect | Direct: not doing it, or the premise does not hold; evidence; no lecture |
 | Partial or blocked | Only the limitation a reviewer can see; never internal safety state |
 
 Use the thread's predominant language. Keep replies compact, friendly, neutral, professional, and factual. Do not flatter, thank, evaluate the reviewer, use vague status labels such as “Fixed,” or add ceremonial closings.
+
+Publishing a selected clarification request completes that action for the current Resolution Session while leaving the thread open. Evaluate a later reviewer answer in a new Resolution Session.
 
 Format bodies as GitHub Flavored Markdown. Pass the exact body as a GraphQL variable through JSON or another lossless API mechanism; never shell-interpolate Markdown. Verify stored bodies containing code, links, fences, or other sensitive formatting.
 
@@ -247,6 +253,6 @@ On pause, suspension, or partial publication, persist the continuation point and
 
 Do not retry a remote operation merely because the journal says it was pending; inspect the remote result first.
 
-Report completion compactly with mode transitions, changes/commits, verification, Final Push result, replied threads, and exact pending, excluded, or deferred items. Unanswered Reply Publication Authorization is a pause, not completion. A verified safe subset may complete with irreducible items explicitly pending. An unsafe boundary is suspended; interrupted remote mutation is partially published.
+Report completion compactly with mode transitions, changes/commits, verification, Final Push result, replied threads, and exact pending or excluded items. Unanswered Reply Publication Authorization is a pause, not completion. A verified safe subset may complete with irreducible items explicitly pending. An unsafe boundary is suspended; interrupted remote mutation is partially published.
 
 After verified completion, delete the journal and Evidence Store, release the lease, and remove the temporary Automatic worktree. Cleanup failure is a warning and does not retroactively fail the review. Never leave a durable summary for future sessions and never expose another session's private record.

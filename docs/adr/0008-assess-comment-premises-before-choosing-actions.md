@@ -1,0 +1,3 @@
+# Assess comment premises before choosing actions
+
+Review feedback can be correct, partially informed, or contradicted by the current contract and the lineage of the questioned code. Review Pilot now treats every eligible thread in Guided and Automatic as a premise requiring a Critical Assessment before it proposes, executes, or drafts any response. Guided exposes only the decisive context and one to three concrete actions, while Automatic leaves irreducible uncertainty pending; change lineage informs the assessment without overruling current evidence, and passive defer options are replaced by actions that either address the concern or request the exact missing information.

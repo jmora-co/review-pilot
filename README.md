@@ -24,7 +24,7 @@ gh auth login
 
 | Mode | What it does |
 | --- | --- |
-| Guided (`guided`) — recommended | Presents one human decision at a time while approved resolutions execute serially in the background, pushes once, then publishes replies after a count authorization. |
+| Guided (`guided`) — recommended | Critically assesses one human decision at a time while approved resolutions execute serially in the background, pushes once, then publishes replies after a count authorization. |
 | Automatic (`automatic`) | Critically resolves all threads without supervision, makes verified commits, integrates compatible parallel work, pushes once at the end, and replies to every safely addressable thread. |
 
 The old names `auto-local`, `auto-publish`, Auto Review, and Auto Pilot are accepted as deprecated aliases of `automatic`; they no longer select different behaviors. You can switch modes during the same resumable review.
@@ -47,6 +47,7 @@ If you omit the mode, Review Pilot asks once and recommends `guided`.
 
 - Long reviews keep private, ephemeral progress outside the worktree, store full thread bodies beside the journal instead of in the chat, and can resume the same paused session from a new conversation.
 - Guided never decides ahead: it presents one thread or same-request cluster at a time, while its unbounded queue of human-approved resolutions drains through one writer.
+- Every eligible thread is validated against its current contract and PR context; relevant change lineage informs the decision without becoming an automatic verdict.
 - External edits, staging, commits, and pushes coexist with the review and are not blockers by themselves.
 - Automatic normally works in an isolated temporary worktree and integrates compatible local and remote history non-destructively.
 - Review Pilot performs only one push at the final review cutoff, avoiding repeated CI runs.

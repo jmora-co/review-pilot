@@ -40,26 +40,36 @@ The Automatic worktree persists through pauses. Work in other worktrees remains 
 
 Delegated subagents belong to the owning session rather than being treated as External Changes. When subagents are available, Guided runs at most one mutating Implementation Delegate while the primary agent prepares the next human question; Automatic may also delegate inventory classification and disjoint write surfaces. Guided never delegates queued threads or option proposals for an unselected item. Every delegated workstream has an explicit objective, allowed surface, constraints, and checks; delegates cannot change branches, commit, push, mutate GitHub, own the journal, expand scope, or return full snapshots. The primary Review Pilot agent keeps the Working Set small, asks Guided questions, writes the journal, mutates GitHub, and verifies delegate output. Independent work by the user or unrelated agents remains External Change.
 
+## Critical assessment
+
+Every thread is a premise to validate, not an instruction to accept. Review Pilot performs a Critical Assessment only when the thread is eligible for evaluation: when it becomes the Current Item in Guided, or when Automatic selects it from its inventory. It reads the complete thread, the relevant PR change, and the current governing behavior or contract. It expands to callers, tests, authoritative sources, and change lineage when they can materially confirm or challenge the premise. Lineage explains intent; current requirements, contracts, and observable behavior decide whether that intent still governs.
+
+The assessment identifies the premise as valid, partial, invalid, or uncertain. Conflicting reliable evidence remains explicit uncertainty rather than being resolved silently in favor of the reviewer. Evidence is sufficient when Review Pilot can explain the premise, current reality, and effect of each relevant action without a material assumption. It uses no confidence score and carries into the Guided question only the minimum decisive context needed for the user to understand the current scenario.
+
+Review Pilot ranks concrete actions by functional correctness and current contracts; security, data integrity, and compatibility; existing architecture; maintainability and verification; relevant measurable performance; then implementation convenience. Change lineage and PR scope inform this ranking but never veto a valid concern merely because the questioned code predates the PR. Every proposed Resolution Option must perform a useful action: implement a bounded change, refactor a justified surface, preserve code and answer with evidence, or request specific missing information. It never invents an alternative merely to oppose its recommendation.
+
 ## Guided decisions
 
 Guided always uses its pipeline; it is not another mode or a session option. It never evaluates, classifies, groups, skips, delegates, answers, or prepares a queued thread before it becomes the Current Item, except for a same-request sibling scan of that item. Conversation order is preserved unless the user explicitly changes it. Each Active Thread receives a journal-persisted `G#` label that never changes or gets reused during the session. The user may identify it by that label, GitHub URL or node ID, or an unambiguous description; ambiguous descriptions produce a candidate list and no state change.
 
-When a thread becomes current, Review Pilot loads its complete conversation from the Evidence Store and scans the metadata index only for Active Threads that ask for the same change to the same surface. Similar wording, author, or file proximity is insufficient. Index matches are loaded in full; those siblings form a Same-Request Cluster and become one Current Item. Every cluster member keeps its own `G#`, disposition, and Reply Draft; choosing a technical option accepts the displayed membership.
+When a thread becomes current, Review Pilot loads its complete conversation from the Evidence Store, performs its Critical Assessment, and scans the metadata index only for Active Threads that appear to ask for the same change to the same surface. Index matches are loaded and assessed in full. They form a Same-Request Cluster only when they share the same premise, material context, Change Surface, and Resolution Options. Similar wording, author, or file proximity is insufficient. Every cluster member keeps its own `G#`, disposition, and Reply Draft; choosing an option accepts the displayed membership.
 
 The Current Item question contains only:
 
 1. the complete original thread conversation in chronological order, with each comment in its own Markdown code block and a fence longer than any backtick run in the literal body; a cluster shows one labeled block sequence per member
-2. one specific question prefixed by `G# · path:line`, falling back to `G# · path` when no line exists, or the member labels for a cluster
-3. one to three genuine Resolution Options, with the recommended option first and each option's functional effect and essential trade-off
-4. Session Controls after the technical options: defer always; for a cluster, drop members or split it
+2. one specific question prefixed by `G# · path:line`, falling back to `G# · path` when no line exists, or the member labels for a cluster; the question includes the assessment's minimum decisive context
+3. one to three genuine, concrete Resolution Options, with the best-supported action first and each option's functional effect and essential trade-off
+4. for a cluster only, Session Controls to drop members or split it
 
-The question contains no progress summary or separate evidence section. “No code change” appears only when a factual reply fully addresses the thread. The user may choose by number, option name, or free text. A free-text choice that materially expands the stated Change Surface is restated with its effect and trade-off for confirmation before authorization.
+The question contains no progress summary or separate evidence section. Preserving code is offered only with a concrete response or other useful action. When information is irreducibly missing, at least one potential solution remains visible and the actionable alternative requests exactly the missing information; there is no generic Defer option. The user may choose by number, option name, or free text.
 
-Selecting a technical option turns the Current Item into an Approved Resolution and immediately advances Guided to the next conversation-ordered item; the queue has no fixed limit. Selection authorizes local implementation and verification, including ordinary reversible decisions within the declared Change Surface, but not commits, push, or replies. The full selected thread leaves the primary Working Set while its minimum decision state remains in the journal.
+A free-text choice receives the same Critical Assessment before execution. Execute it without another question when it is coherent, safe, and within the stated Change Surface. Restate it with its effect and trade-off for confirmation when it materially expands that surface or conflicts with material evidence. Refuse an action with a clear security, data-loss, or proven contract-breaking risk and propose the closest safe action instead.
+
+Selecting an option turns the Current Item into an Approved Resolution and immediately advances Guided to the next conversation-ordered item; the queue has no fixed limit. Selection authorizes local execution and verification, including ordinary reversible decisions within the declared Change Surface, but not commits, push, or replies. The full selected thread leaves the primary Working Set while its minimum decision state remains in the journal.
 
 Guided drains Approved Resolutions in original order through one In-Flight Resolution and one mutating Implementation Delegate at a time. If no delegate is available, the primary agent performs the same serial work. The decision lane may inspect the live worktree when its evidence is stable; it waits only when an in-flight result is required to formulate truthful options. Sharing a file or module alone is not a dependency. New pre-cutoff threads enter the Guided Queue immediately and may become Current while approved work drains.
 
-Before execution, revalidate each Approved Resolution against the current worktree and completed results. Execute it without another question when its effect remains valid; otherwise return it as the next Current Item with updated options after the user's current question finishes. A non-critical blocker pauses only that resolution, allows independent approved work to continue, and becomes the next Current Item at the same safe boundary. Interrupt the current question only when new evidence invalidates its options, reveals a security or data-integrity risk, or establishes Harmful Drift that makes continuation unsafe.
+Before execution, revalidate each Approved Resolution's premise, evidence, and effect against the current worktree and completed results. Execute it without another question when the conclusion remains valid; otherwise return it as the next Current Item with updated options after the user's current question finishes. A non-critical blocker pauses only that resolution, allows independent approved work to continue, and becomes the next Current Item at the same safe boundary. Interrupt the current question only when new evidence invalidates its options, reveals a security or data-integrity risk, or establishes Harmful Drift that makes continuation unsafe.
 
 The user may replace an Approved Resolution by stable label, URL or node ID, or description. A pending replacement keeps its execution position unless the user reprioritizes it. An In-Flight replacement stops at a safe boundary, records partial work, reuses what remains valid, and gives the replacement priority; Review Pilot never automatically reverts partial work. Pausing interaction does not stop approved work: the pipeline drains until it needs another human decision. Same-session recovery reconciles partial work and resumes already authorized resolutions without asking again.
 
@@ -67,7 +77,7 @@ Each resolution runs the narrowest useful check that can catch its regression. A
 
 Newly verified results appear together at the next safe transition, separately before the next Current Item. Show each affected thread's verification and exact Reply Draft once; never copy a sibling body or repeat an earlier draft. If the user is deciding another item, a completed result does not interrupt unless it meets the critical threshold above. No reply is published during item processing, and there is no Response Mode or per-reply approval.
 
-Only after every Approved Resolution is verified, blocked, deferred, or returned for a new decision does Guided present the exact changes, existing commits, outgoing range, destination, and two Publication Plan choices:
+Only after every Approved Resolution is verified, blocked, or returned for a new decision does Guided present the exact changes, existing commits, outgoing range, destination, and two Publication Plan choices:
 
 1. Review Pilot creates the needed commits and performs the Final Push.
 2. Review Pilot validates and performs the Final Push using commits already created by the user or another agent.
@@ -78,20 +88,11 @@ After the Final Push is verified — or after the current remote head is verifie
 
 ## Automatic critical resolution
 
-Automatic treats feedback as a claim and request to evaluate, not a literal command. It validates the premise against repository rules, observable behavior, contracts, code, tests, history, diff, and complete conversation. It may implement the request, choose a better-supported solution, answer without changing code, or reject an incorrect proposal with evidence.
-
-Automatic ranks solutions by:
-
-1. functional correctness and verified contracts
-2. security, data integrity, and compatibility
-3. coherence with the existing architecture and patterns
-4. maintainability, clarity, and testability
-5. performance when relevant and measurable
-6. implementation size, speed, and convenience
+Automatic applies the same Critical Assessment without ordinary human decisions. It may implement the request, choose a better-supported action, preserve code and answer with evidence, or request specific missing information when that is a safe resolution.
 
 The strongest solution remains proportional to the feedback. Automatic avoids speculative abstractions, incidental cleanup, and unrelated refactors unless a larger change is demonstrably necessary for correctness or architectural integrity.
 
-Automatic asks no ordinary decision questions and does not rely on a present user. It investigates further, changes source or technique after stalled attempts, and isolates difficult threads so independent work continues. When a thread remains irreducibly blocked after safe alternatives are exhausted, Automatic may publish the coherent verified subset at the final cutoff and leave that thread pending. It withholds the entire push only when the blocker makes the publishable subset incoherent or unsafe.
+Automatic asks no ordinary decision questions and does not rely on a present user. It investigates further, changes source or technique after stalled attempts, and isolates difficult threads so independent work continues. When reliable evidence remains contradictory after safe alternatives are exhausted, Automatic changes no code and publishes no speculative reply for that thread; it may publish the coherent verified subset at the final cutoff and leave the exact uncertainty pending. It withholds the entire push only when the blocker makes the publishable subset incoherent or unsafe.
 
 Hard limits remain: unavailable credentials or permissions, destructive authority, an invalid signature created by Review Pilot, and Harmful Drift that makes safe integration impossible. These produce a suspended or partially published result with exact evidence; they are exceptional safety limits rather than conversational approval gates.
 
@@ -132,6 +133,7 @@ Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Emp
 | Change request implemented as asked | Direct published behavior that covers the request; exact surface; why it covers this thread; verification only if it adds confidence |
 | Change request implemented as an alternative | The same slots, plus what was requested versus what shipped, and the evidence for the alternative |
 | Question | Direct answer; evidence; surface only if needed |
+| Clarification requested | Exact missing information; why it affects the resolution; one direct question |
 | Already addressed | Direct: already true on the published head; where; why that satisfies this thread |
 | Non-actionable or incorrect | Direct: not doing it, or the premise does not hold; evidence; no lecture |
 | Partial or blocked | Only the limitation a reviewer can see; never internal safety state |
@@ -139,5 +141,7 @@ Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Emp
 Response Style is the voice of those slots: compact, specific, friendly, neutral, professional, and factual, with meaningful GitHub Flavored Markdown. Bodies are transported losslessly as API variables and verified when formatting is sensitive.
 
 Both modes store exact drafts in the journal and publish none before the Final Push. Automatic executes the Response Batch after the push is verified. Guided executes it only after Reply Publication Authorization. Review Pilot then verifies each published result while leaving every thread open.
+
+Publishing a selected clarification request completes that action for the current Resolution Session while leaving the thread open. A later reviewer answer is evaluated in a new Resolution Session.
 
 A session is complete only when the closed inventory has an explicit truthful outcome and every authorized eligible reply has been verified. Unanswered Reply Publication Authorization is a pause, not completion. A safe subset may complete with irreducibly blocked or excluded threads reported as pending. Remote interruption after a successful mutation is partially published. Paused, suspended, and partially published sessions retain their worktree, journal, and Evidence Store for same-session recovery, including a new conversation that reacquires an inactive lease; verified completion removes them.

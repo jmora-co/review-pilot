@@ -13,7 +13,7 @@ A pull-request review conversation that GitHub still reports as unresolved, incl
 _Avoid_: Comment, pending comment
 
 **Current Item**:
-The sole Guided decision currently presented to the user: one Active Thread, or a Same-Request Cluster the user may accept instead of splitting. It stops being current when a Resolution Option is selected or a Session Control returns it to the queue.
+The sole Guided decision currently presented to the user: one Active Thread, or a Same-Request Cluster the user may accept instead of splitting. It remains human-owned until a Resolution Option is selected; cluster Session Controls may change its membership without resolving a thread.
 _Avoid_: Full inventory, review dashboard
 
 **Guided Queue**:
@@ -37,7 +37,7 @@ The sole Approved Resolution currently being implemented or verified. A changed 
 _Avoid_: Current Item, parallel implementation
 
 **Same-Request Cluster**:
-Active Threads that ask for the same change to the same surface, offered as one Guided decision unit after a thread is current. Guided presents its Resolution Options in the same turn as session controls to drop members or split the cluster; choosing a technical option accepts the current membership. Dropped or split threads return to the Guided Queue and may form a new cluster when one of them becomes current.
+Active Threads whose Critical Assessments establish the same premise, context, Change Surface, and Resolution Options, offered as one Guided decision unit after a thread is current. Guided presents its Resolution Options in the same turn as controls to drop members or split the cluster; choosing an option accepts the current membership.
 _Avoid_: Similarity grouping, comment batch, related-by-file, pre-built inventory grouping
 
 **Execution Mode**:
@@ -45,19 +45,23 @@ The current authority policy of a Resolution Session. Guided (`guided`) requires
 _Avoid_: Auto Review, Auto Pilot, auto-local, auto-publish, remembered preference
 
 **Resolution Option**:
-A genuine way to address the Current Item, stated with its functional effect and meaningful trade-off. Selecting it authorizes local implementation and verification for that item — one thread or every member of an accepted Same-Request Cluster — but not publication in Guided mode.
-_Avoid_: Artificial alternative, exhaustive design, session control
+A genuine, concrete action that addresses the Current Item, stated with its functional effect and meaningful trade-off. It may change or preserve code, refactor a bounded surface, answer with evidence, or request specific missing information; selecting it authorizes local execution and verification, but not publication in Guided mode.
+_Avoid_: Artificial alternative, passive defer, exhaustive design, session control
 
 **Session Control**:
-A Guided choice that changes queue membership or pacing rather than the technical resolution. Defer, drop-from-cluster, and split-cluster appear in the same turn as Resolution Options and are not technical alternatives.
+A Guided choice that changes Same-Request Cluster membership rather than resolving its threads. Drop-from-cluster and split-cluster appear in the same turn as Resolution Options.
 _Avoid_: Resolution Option, extra membership turn
 
+**Critical Assessment**:
+An evidence-backed determination of how an Active Thread's premise fits the current pull request, governing behavior or contracts, and relevant change lineage. It identifies a valid, partial, invalid, or uncertain premise and retains only the decisive context needed to choose an action.
+_Avoid_: Reviewer agreement, confidence score, history as verdict
+
 **Critical Resolution**:
-The best-supported outcome for an Active Thread after challenging the feedback against product behavior, contracts, architecture, evidence, and proportional scope. It may implement the request differently, answer without code, or reject an unsupported premise.
+The best-supported action for an Active Thread after its Critical Assessment. It may implement the request differently, preserve code and answer with evidence, or request missing information.
 _Avoid_: Literal compliance, quickest fix
 
 **Thread Disposition**:
-The evidence-backed classification of an Active Thread as a change request, question, already addressed, blocked or ambiguous, or non-actionable. Automatic assigns dispositions internally; Guided does so only for the Current Item with the user.
+The evidence-backed classification of an Active Thread as a change request, question, already addressed, clarification requested, blocked or ambiguous, or non-actionable. Automatic assigns dispositions internally; Guided does so only for the Current Item with the user.
 _Avoid_: Reviewer priority, queued guess
 
 **Shared Resolution**:
