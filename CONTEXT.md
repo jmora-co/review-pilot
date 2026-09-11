@@ -141,7 +141,7 @@ An independent Markdown response explaining the verified outcome of one Active T
 _Avoid_: Thread resolution, collective response
 
 **Reply Draft**:
-The exact unpublished Thread Reply Markdown for one Active Thread. Guided shows newly verified drafts together at the next safe transition, separately from its next Current Item, and never repeats drafts already shown.
+The exact unpublished Thread Reply Markdown for one Active Thread. Review Pilot completes its Reply Shape and checks its Response Style before storing it. Guided shows newly verified drafts together at the next safe transition, separately from its next Current Item, and never repeats drafts already shown.
 _Avoid_: Reply approval, publication, thread resolution
 
 **Reply Shape**:
@@ -157,7 +157,7 @@ The post-push publication phase that refreshes and publishes every authorized el
 _Avoid_: Per-reply approval, immediate reply, thread resolution
 
 **Response Style**:
-The required voice of every Thread Reply: compact, specific, friendly, neutral, professional, and factual, with meaningful Markdown and no praise, ceremony, or internal-process narration. Voice never replaces a Reply Shape.
+The required voice of every Thread Reply in the thread's predominant language. It uses plain, unambiguous language, active voice, one idea per sentence, and one consistent term per concept. It preserves necessary code identifiers and domain terms exactly, and defines an uncommon term only when the reviewer needs the definition to understand the outcome. A sentence normally has at most 25 words, but precision takes priority when splitting it would change or obscure its meaning. Simplification preserves uncertainty, current relevance, conditions, and scope; it never increases certainty or adds an unsupported cause. Three or more changes, conditions, or checks use a list, and replies do not use semicolons. The voice is compact, specific, respectful, neutral, professional, and factual, with meaningful Markdown and no praise, thanks, ceremony, emojis, or internal-process narration. Voice never replaces a Reply Shape.
 _Avoid_: Great catch, Updated, Fixed, let me know what you think
 
 **Signing Outcome**:

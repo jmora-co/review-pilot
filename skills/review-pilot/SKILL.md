@@ -66,7 +66,7 @@ Some sandboxes cannot see host GitHub CLI credentials, keychain state, sockets, 
 
 ## 3. Collect evidence into the Working Set
 
-Use `scripts/fetch_review_threads.py` when `gh` is available. Accept an alternative connector only when it can write a complete snapshot and return a metadata index plus `isResolved`, `isOutdated`, path, line, first-comment preview, and thread/node IDs. Never treat a flat comment list as equivalent to review threads or `outdated` as `resolved`. Never print the full snapshot into the conversation.
+Use `scripts/fetch_review_threads.py` when `gh` is available. Accept an alternative connector only when it can write a complete snapshot and return a metadata index plus `isResolved`, `isOutdated`, path, line, first-comment preview, and thread/parent-comment node IDs. Never treat a flat comment list as equivalent to review threads or `outdated` as `resolved`. Never print the full snapshot into the conversation.
 
 Refresh the Evidence Store with `--output` so stdout is the metadata index. Load one full thread with `--from-snapshot` and `--thread`. For the Current Item, read that thread and the code, tests, and history that govern its Change Surface — not the entire PR diff. Load relevant resolved threads or general discussion only when the Current Item needs them.
 
@@ -211,7 +211,7 @@ Automatic may publish a verified safe subset when independent threads remain irr
 
 ## 10. Publish the response batch
 
-Use `addPullRequestReviewThreadReply` only. Never call `resolveReviewThread`, before or after replying. Refresh each thread immediately before mutation; skip mutation if another participant resolved it.
+Use `addPullRequestReviewThreadReply` only. Never call `resolveReviewThread`, before or after replying. Immediately before each mutation, refresh the complete thread and confirm its recorded parent comment remains published and the thread remains unresolved. If the parent comment was removed, skip its reply, report that removal to the user, preserve all implementation changes, and continue the Response Batch; this is not a blocker. Skip mutation if another participant resolved the thread.
 
 In both modes, store exact drafts in the journal throughout the review. Publish none before the Final Push. When there is no outgoing history, verify the current remote head and skip an empty push. Do not declare completion after commit or push alone.
 

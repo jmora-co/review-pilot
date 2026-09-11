@@ -190,6 +190,8 @@ def thread_index_entry(thread: dict[str, Any]) -> dict[str, Any]:
         "startLine": thread.get("startLine"),
         "originalStartLine": thread.get("originalStartLine"),
         "commentCount": len(comments),
+        "firstCommentId": first.get("id"),
+        "firstCommentDatabaseId": first.get("databaseId"),
         "firstAuthor": author.get("login") if isinstance(author, dict) else None,
         "firstBody": first.get("body") or "",
     }

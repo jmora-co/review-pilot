@@ -12,7 +12,7 @@ If the bundled Python helper cannot see authentication but direct `gh` succeeds,
 
 ## Read contract
 
-Write the full snapshot to the Evidence Store. Keep only a metadata index in the conversation. The minimum index record contains thread node ID, `isResolved`, `isOutdated`, path, line data, comment count, first author, and first-comment body. A loaded Current Item still needs the complete conversation: every comment in chronological order with comment node/database ID, author, body, URL, and timestamps.
+Write the full snapshot to the Evidence Store. Keep only a metadata index in the conversation. The minimum index record contains thread node ID, `isResolved`, `isOutdated`, path, line data, comment count, and the first comment's node/database ID, author, and body. A loaded Current Item still needs the complete conversation: every comment in chronological order with comment node/database ID, author, body, URL, and timestamps.
 
 Refresh the store (stdout is the index, not the snapshot):
 
@@ -30,7 +30,7 @@ Omit `--repo` inside the target repository. The script uses `gh repo view` to in
 
 ## Reply mutation
 
-Before replying, refresh the thread and confirm it remains unresolved. Use GraphQL mutation `addPullRequestReviewThreadReply` with the thread node ID and the independently drafted GitHub Flavored Markdown body.
+Before replying, refresh without `--active-only` and confirm that the recorded first comment node ID remains present in the complete thread and the thread remains unresolved. Absence from an `--active-only` result proves only that the thread is ineligible; use the complete refreshed snapshot and the recorded parent comment ID to confirm removal. When the parent comment was removed, skip that reply, record and report the removal to the user, preserve all implementation changes, and continue the Response Batch. A removed parent is not a blocker. Use GraphQL mutation `addPullRequestReviewThreadReply` with the thread node ID and the independently drafted GitHub Flavored Markdown body.
 
 ```graphql
 mutation Reply($threadId: ID!, $body: String!) {
@@ -56,4 +56,4 @@ Run final integrated verification, then make one normal push to the verified PR 
 
 Threads created after the Review Cutoff belong to a new session and do not cause a second push. If post-cutoff state invalidates a reply that has not been published, leave it pending instead of making an obsolete claim.
 
-Publish replies only after the Final Push is verified. When there is no outgoing history, verify the current remote head and skip an empty push. Automatic then starts the Response Batch. Guided starts it only after Reply Publication Authorization. Refresh every thread before mutation, skip it if another participant resolved it, and leave every replied thread open. Do not ask for per-reply approval or resolve any thread.
+Publish replies only after the Final Push is verified. When there is no outgoing history, verify the current remote head and skip an empty push. Automatic then starts the Response Batch. Guided starts it only after Reply Publication Authorization. Apply the parent-publication and unresolved checks above before every mutation, continue past skipped replies, and leave every replied thread open. Do not ask for per-reply approval or resolve any thread.
