@@ -129,8 +129,8 @@ A change reachable from the pull request's remote head and therefore inspectable
 _Avoid_: Local fix, committed change
 
 **Publication Plan**:
-The Guided choice made at the end of review: Review Pilot either creates any needed commits and publishes, or validates existing commits and publishes. Either choice authorizes one final push, not the Thread Replies.
-_Avoid_: Response Mode, per-comment push, silent reply publication
+The Guided authorization at the end of review for commit and push work that still needs doing. It offers Create commits and/or Publish existing only when each would do real work (0, 1, or 2 choices). Selecting a choice authorizes that path's Final Push, not the Thread Replies. When neither applies, there is no plan menu: after Review Cutoff and remote-head verification, Guided goes to Reply Publication Authorization.
+_Avoid_: Always-two-option menu, empty push confirmation, Response Mode, per-comment push, silent reply publication
 
 **Final Push**:
 The single push performed by Review Pilot after the Review Cutoff and integrated verification. It preserves and publishes the complete non-destructive branch history, including compatible external commits.

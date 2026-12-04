@@ -22,7 +22,7 @@ Resolve active PR feedback end to end under one of two authority policies. Treat
 
 Recognize exactly two modes:
 
-1. **Guided** (`guided`, recommended): show one human Current Item at a time while previously Approved Resolutions execute serially in the background. Same-request siblings may share that decision. The Publication Plan authorizes one push; Guided then authorizes reply publication by draft count.
+1. **Guided** (`guided`, recommended): show one human Current Item at a time while previously Approved Resolutions execute serially in the background. Same-request siblings may share that decision. When a push is needed, the Publication Plan authorizes it; Guided then authorizes reply publication by draft count.
 2. **Automatic** (`automatic`): autonomously analyze, implement, verify, commit, integrate, push once, and reply to all safely addressable threads. Operate without assuming that a user is available.
 
 Use a structured user-question tool when available, otherwise a numbered list. Put Guided first and label it recommended. Use an explicitly named mode without asking again. Accept `auto-local`, `auto-publish`, “Auto Review,” “Auto Pilot,” and common punctuation variants only as deprecated aliases of Automatic; do not preserve their old behavior.
@@ -183,12 +183,12 @@ Never turn blocker repair into general repository cleanup.
 
 ## 9. Commit, sign, cut off, and push once
 
-Automatic may create coherent local commits during review. Guided waits until every Approved Resolution is verified, blocked, or returned for a new human decision, then shows Session Changes, external changes, existing commits, outgoing history, destination, and exactly two Publication Plan choices:
+Automatic may create coherent local commits during review. Guided waits until every Approved Resolution is verified, blocked, or returned for a new human decision, then shows Session Changes, external changes, existing commits, outgoing history, and destination. Present a conditional Publication Plan — only options that would do real work:
 
-1. **Create commits and publish**: Review Pilot creates the needed commits, integrates history, verifies, and performs the Final Push.
-2. **Publish existing commits**: Review Pilot validates commits already created by the user or another agent, integrates history, verifies, and performs the Final Push.
+1. **Create commits and publish** — only when Review Pilot would commit something: uncommitted Session Changes, or external uncommitted paths that intersect this session's resolution edit surfaces. It stages and commits that commit-eligible subset only, preserves unrelated external uncommitted state, integrates history, verifies, and performs the Final Push.
+2. **Publish existing commits** — only when outgoing history exists. It validates commits already created by the user or another agent, integrates history, verifies, and performs the Final Push. It does not stage or commit leftover related uncommitted work; warn explicitly what stays out of the push.
 
-Selecting either plan authorizes its full stated flow including one push, not the Thread Replies. Do not ask a redundant push confirmation.
+Show both when both apply, one when only one applies, and none when neither applies. A merge or integration commit required only by divergent history does not by itself show Create commits; either selected path may create it during integration. Selecting a shown plan authorizes its full stated flow including one push, not the Thread Replies. Do not ask a redundant push confirmation. When no plan options apply, skip the Publication Plan, capture the Review Cutoff, verify the current remote head, skip an empty push, and proceed to Reply Publication Authorization.
 
 For every commit Review Pilot creates, including merge/integration commits:
 
@@ -207,15 +207,15 @@ Immediately before publication, refresh commits and threads until a stable inven
 
 Integrate all compatible local and remote PR history non-destructively, run final integrated verification, and perform one normal push to the verified PR head branch. Do not force-push. If suspended before cutoff, preserve local commits and do not push a subset. After an ambiguous push failure, refresh remote state before retrying.
 
-Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all Current Items and Approved Resolutions have settled and its selected Publication Plan is ready. Reply publication still requires Reply Publication Authorization.
+Automatic may publish a verified safe subset when independent threads remain irreducibly blocked. Record exactly which items are pending. Guided performs the Final Push only after all Current Items and Approved Resolutions have settled and, when a Publication Plan was required, its selected plan is ready. When no plan was required, Guided still captures the Review Cutoff and verifies the remote head before reply authorization. Reply publication still requires Reply Publication Authorization.
 
 ## 10. Publish the response batch
 
 Use `addPullRequestReviewThreadReply` only. Never call `resolveReviewThread`, before or after replying. Immediately before each mutation, refresh the complete thread and confirm its recorded parent comment remains published and the thread remains unresolved. If the parent comment was removed, skip its reply, report that removal to the user, preserve all implementation changes, and continue the Response Batch; this is not a blocker. Skip mutation if another participant resolved the thread.
 
-In both modes, store exact drafts in the journal throughout the review. Publish none before the Final Push. When there is no outgoing history, verify the current remote head and skip an empty push. Do not declare completion after commit or push alone.
+In both modes, store exact drafts in the journal throughout the review. Publish none before the Final Push or, when there is no push, before the verified remote head. When there is no outgoing history, verify the current remote head and skip an empty push. Do not declare completion after commit or push alone.
 
-After the push is verified:
+After the push — or the current remote head when there is no push — is verified:
 
 - **Automatic**: execute one Response Batch. Refresh and publish every response-eligible reply. No further approval.
 - **Guided**: present Reply Publication Authorization — the count of eligible Reply Drafts, with optional exclusion. Authorizing it starts the Response Batch for the remaining drafts. Declining or leaving it unanswered is a pause, not completion; keep the journal. Excluded drafts remain pending. There is no per-reply approval and no required body review.

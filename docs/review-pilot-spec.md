@@ -4,7 +4,7 @@ Review Pilot resolves active GitHub pull-request feedback under one of two expli
 
 ## Execution modes
 
-- **Guided** (`guided`, recommended): expose one human Current Item at a time while previously Approved Resolutions execute serially in the background. Same-request siblings may share one human decision as a Same-Request Cluster. The user separately selects the final Publication Plan, then authorizes reply publication by draft count after the push.
+- **Guided** (`guided`, recommended): expose one human Current Item at a time while previously Approved Resolutions execute serially in the background. Same-request siblings may share one human decision as a Same-Request Cluster. When commit or push work remains, the user selects a conditional Publication Plan; otherwise Guided verifies the remote head and continues. The user then authorizes reply publication by draft count after the push or verified remote head.
 - **Automatic** (`automatic`): autonomously analyze, implement, verify, commit, integrate, push once, and reply to every safely addressable thread. It is designed to finish without supervision and treats human intervention as unavailable during ordinary execution.
 
 The legacy inputs `auto-local`, `auto-publish`, “Auto Review,” and “Auto Pilot” are deprecated aliases of Automatic; they no longer select different behavior. A new session never infers Automatic from ambiguous intent. When no mode is supplied, Review Pilot presents Guided first and recommended, then Automatic.
@@ -34,8 +34,8 @@ The Automatic worktree persists through pauses. Work in other worktrees remains 
 5. Resolve items one by one. Guided pipelines one human Current Item over one serial In-Flight Resolution; Automatic proceeds autonomously. A Same-Request Cluster or a Shared Resolution may cover multiple threads, but every thread retains its own disposition and Reply Draft.
 6. Update the journal atomically after every material transition: disposition, decision, edit, check, commit, mode change, cutoff, push, authorization, or reply.
 7. Reconcile concurrent activity continuously and before any mutation.
-8. Capture the Review Cutoff, integrate the outgoing history, run final checks, and perform at most one Review Pilot push.
-9. After verifying the Final Push, Automatic executes the Response Batch. Guided first presents Reply Publication Authorization, then publishes only the authorized drafts.
+8. Capture the Review Cutoff. When outgoing work remains, integrate history, run final checks, and perform at most one Review Pilot push; otherwise verify the current remote head and skip an empty push.
+9. After verifying the Final Push or the current remote head, Automatic executes the Response Batch. Guided first presents Reply Publication Authorization, then publishes only the authorized drafts.
 10. Verify remote outcomes, report exact completed and pending work, then clean up only after completion.
 
 Delegated subagents belong to the owning session rather than being treated as External Changes. When subagents are available, Guided runs at most one mutating Implementation Delegate while the primary agent prepares the next human question; Automatic may also delegate inventory classification and disjoint write surfaces. Guided never delegates queued threads or option proposals for an unselected item. Every delegated workstream has an explicit objective, allowed surface, constraints, and checks; delegates cannot change branches, commit, push, mutate GitHub, own the journal, expand scope, or return full snapshots. The primary Review Pilot agent keeps the Working Set small, asks Guided questions, writes the journal, mutates GitHub, and verifies delegate output. Independent work by the user or unrelated agents remains External Change.
@@ -77,12 +77,12 @@ Each resolution runs the narrowest useful check that can catch its regression. A
 
 Newly verified results appear together at the next safe transition, separately before the next Current Item. Show each affected thread's verification and exact Reply Draft once; never copy a sibling body or repeat an earlier draft. If the user is deciding another item, a completed result does not interrupt unless it meets the critical threshold above. No reply is published during item processing, and there is no Response Mode or per-reply approval.
 
-Only after every Approved Resolution is verified, blocked, or returned for a new decision does Guided present the exact changes, existing commits, outgoing range, destination, and two Publication Plan choices:
+Only after every Approved Resolution is verified, blocked, or returned for a new decision does Guided present the exact changes, existing commits, outgoing range, and destination, then a conditional Publication Plan — only choices that would do real work:
 
-1. Review Pilot creates the needed commits and performs the Final Push.
-2. Review Pilot validates and performs the Final Push using commits already created by the user or another agent.
+1. Create commits and publish — only when Review Pilot would commit Session Changes or external uncommitted paths that intersect this session's resolution edit surfaces. It commits that subset only, preserves unrelated external uncommitted state, integrates history, and performs the Final Push.
+2. Publish existing commits — only when outgoing history exists. It validates commits already created by the user or another agent, integrates history, and performs the Final Push without staging leftover related uncommitted work, and warns what stays out of the push.
 
-Selecting either choice authorizes the stated push, not the Thread Replies. Review Pilot does not ask a redundant push confirmation.
+Show both, one, or none. A merge or integration commit required only by divergent history does not by itself show Create commits. Selecting a shown choice authorizes the stated push, not the Thread Replies. Review Pilot does not ask a redundant push confirmation. When no choices apply, skip the Publication Plan, capture the Review Cutoff, verify the current remote head, and continue.
 
 After the Final Push is verified — or after the current remote head is verified when there is no push — Guided presents Reply Publication Authorization: the count of eligible Reply Drafts, with optional exclusion. Authorizing it starts the Response Batch. Declining or leaving it unanswered does not complete the session; the session remains at this authorization with its journal intact. Excluded drafts remain pending.
 
@@ -114,13 +114,13 @@ A pre-existing or externally caused failure is initially recorded as a warning a
 
 ## Commits, signing, and one final push
 
-Automatic may create coherent local commits throughout the review. Guided does not create commits during item processing, although the user or another agent may do so; Review Pilot discovers and attributes them without treating them as blockers. Guided creates commits only when the user selects the first Publication Plan.
+Automatic may create coherent local commits throughout the review. Guided does not create commits during item processing, although the user or another agent may do so; Review Pilot discovers and attributes them without treating them as blockers. Guided creates Session Change or related-external commits only when the user selects Create commits and publish; either Publication Plan path may still create a merge or integration commit when divergent history requires it.
 
 Every commit created by Review Pilot, including an integration commit, is attempted with cryptographic signing and then verified. When signing is not configured or unavailable, Review Pilot emits a clear warning and continues with an unsigned commit. When a commit created as signed has an invalid signature, publication suspends. Existing external commits are neither changed nor rejected because of their signing status.
 
 Immediately before publication, Review Pilot refreshes commits and threads until it captures a stable Review Cutoff. Guided adds pre-cutoff threads to its unevaluated queue; Automatic processes them before closing the inventory. Threads created after the cutoff belong to a new session and never cause a second push. If post-cutoff state invalidates an unpublished reply, the reply remains pending for a new session rather than making an obsolete claim.
 
-Review Pilot runs final integrated verification and performs one Final Push at the end of review. It never pushes intermediate commits. A suspension before the cutoff preserves local commits and makes no partial push. The push result is refreshed before retry after any ambiguous failure.
+When outgoing history exists, Review Pilot runs final integrated verification and performs one Final Push at the end of review. When there is no outgoing history, it verifies the current remote head and skips an empty push. It never pushes intermediate commits. A suspension before the cutoff preserves local commits and makes no partial push. The push result is refreshed before retry after any ambiguous failure.
 
 ## Replies and completion
 
@@ -140,7 +140,7 @@ Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Emp
 
 Response Style is the voice of those slots: compact, specific, friendly, neutral, professional, and factual, with meaningful GitHub Flavored Markdown. Bodies are transported losslessly as API variables and verified when formatting is sensitive.
 
-Both modes store exact drafts in the journal and publish none before the Final Push. Automatic executes the Response Batch after the push is verified. Guided executes it only after Reply Publication Authorization. Review Pilot then verifies each published result while leaving every thread open.
+Both modes store exact drafts in the journal and publish none before the Final Push or, when there is no push, before the verified remote head. Automatic executes the Response Batch after that verification. Guided executes it only after Reply Publication Authorization. Review Pilot then verifies each published result while leaving every thread open.
 
 Publishing a selected clarification request completes that action for the current Resolution Session while leaving the thread open. A later reviewer answer is evaluated in a new Resolution Session.
 
