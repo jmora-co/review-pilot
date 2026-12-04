@@ -126,7 +126,7 @@ When outgoing history exists, Review Pilot runs final integrated verification an
 
 Review Pilot uses `addPullRequestReviewThreadReply` only and never calls `resolveReviewThread`. Every response stands alone, uses the thread's predominant language, and is grounded in the current published state. There is no first-class GitHub batch-reply mutation; a Response Batch is one mutation per thread, optionally aliased in a single GraphQL request. On partial or ambiguous failure, refresh each thread and retry only unpublished bodies.
 
-Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Empty slots are omitted rather than padded. Copied sibling bodies, praise, thanks, labels such as “Fixed,” ceremonial closings, internal tools, agents, journals, approvals, and safety conditions are invalid.
+Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Empty slots are omitted rather than padded. The opening sentence states the concrete verified outcome before tone. Copied sibling bodies, praise, thanks, labels such as “Fixed,” ceremonial closings, emoji chains, internal tools, agents, journals, approvals, and safety conditions are invalid.
 
 | Disposition | Required slots |
 | --- | --- |
@@ -138,7 +138,7 @@ Every Thread Reply is filled from the Reply Shape of its Thread Disposition. Emp
 | Non-actionable or incorrect | Direct: not doing it, or the premise does not hold; evidence; no lecture |
 | Partial or blocked | Only the limitation a reviewer can see; never internal safety state |
 
-Response Style is the voice of those slots: compact, specific, friendly, neutral, professional, and factual, with meaningful GitHub Flavored Markdown. Bodies are transported losslessly as API variables and verified when formatting is sensitive.
+Response Style is the voice of those slots: warm, clear, professional, and factual, with light playfulness, at most one outcome-coherent emoji from the full emoji set, 1–3 short sentences by default, ASD-STE100 STE-flavored structural clarity for English when available and the same structural contract for Spanish, and meaningful GitHub Flavored Markdown. Decline, non-actionable, partial/blocked, and security or data-integrity outcomes stay sober. Bodies are transported losslessly as API variables and verified when formatting is sensitive.
 
 Both modes store exact drafts in the journal and publish none before the Final Push or, when there is no push, before the verified remote head. Automatic executes the Response Batch after that verification. Guided executes it only after Reply Publication Authorization. Review Pilot then verifies each published result while leaving every thread open.
 

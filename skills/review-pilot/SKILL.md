@@ -222,7 +222,7 @@ After the push — or the current remote head when there is no push — is verif
 
 A Response Batch is one mutation per thread. GitHub has no first-class batch-reply mutation; multiple replies may be aliased in one GraphQL request. On partial or ambiguous failure, refresh each thread and retry only unpublished bodies.
 
-Fill every Thread Reply from the Reply Shape of its disposition. Each slot is a fact about that thread; omit empty slots instead of padding. Never copy a sibling body.
+Fill every Thread Reply from the Reply Shape of its disposition. Each slot is a fact about that thread; omit empty slots instead of padding. Never copy a sibling body. Open with the concrete verified outcome for this thread before tone.
 
 | Disposition | Required slots |
 | --- | --- |
@@ -234,7 +234,7 @@ Fill every Thread Reply from the Reply Shape of its disposition. Each slot is a 
 | Non-actionable or incorrect | Direct: not doing it, or the premise does not hold; evidence; no lecture |
 | Partial or blocked | Only the limitation a reviewer can see; never internal safety state |
 
-Use the thread's predominant language. Keep replies compact, friendly, neutral, professional, and factual. Do not flatter, thank, evaluate the reviewer, use vague status labels such as “Fixed,” or add ceremonial closings.
+Use the thread's predominant language. Prefer 1–3 short sentences; list only for three or more changes, conditions, or checks. Voice is warm, clear, professional, and factual, with light playfulness. For English, apply ASD-STE100 STE-flavored when available; otherwise the same structural clarity. For Spanish, use that same structural contract. At most one emoji that fits the outcome and emotion and does not contradict the opening fact; any emoji is allowed when it fits. Omit or keep the emoji sober for decline, non-actionable, partial/blocked, and security or data-integrity outcomes. Do not flatter, thank, evaluate the reviewer, use vague status labels such as “Fixed,” chain emojis, or add ceremonial closings. See [assets/reply-examples.md](assets/reply-examples.md).
 
 Publishing a selected clarification request completes that action for the current Resolution Session while leaving the thread open. Evaluate a later reviewer answer in a new Resolution Session.
 
